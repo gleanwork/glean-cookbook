@@ -107,9 +107,32 @@ test('publishes the export-derived definition, patches one field, then proves de
   await run(await client(), log, pause);
   expect(calls).toEqual(['POST', 'GET', 'PATCH', 'GET', 'DELETE', 'GET']);
   expect(pause).toHaveBeenCalledTimes(2);
-  expect(log).toHaveBeenLastCalledWith(
-    expect.stringContaining('Cleanup verified'),
-  );
+  const messages = log.mock.calls.map(([text]) => String(text));
+  const path = `/api/agents/${id}`;
+  expect(
+    messages
+      .filter((text) => /^(POST|GET|PATCH|DELETE) /.test(text))
+      .map((text) => text.split('\n')[0]),
+  ).toEqual([
+    'POST /api/agents',
+    `GET ${path} → 200 OK`,
+    `PATCH ${path} → 200 OK`,
+    `GET ${path} → 200 OK`,
+    `DELETE ${path} → 204 No Content`,
+    `GET ${path} → 404 Agent not found. Cleanup verified.`,
+  ]);
+  const publish = messages.find((text) =>
+    text.startsWith('POST /api/agents\n'),
+  )!;
+  expect(JSON.parse(publish.slice(publish.indexOf('\n') + 1))).toEqual({
+    ...definition,
+    name: expect.stringMatching(/^Benefits Helper /) as string,
+  });
+  expect(
+    messages.some(
+      (text) => text.startsWith('201 Created:') && text.includes(id),
+    ),
+  ).toBe(true);
 });
 test('cleans up after an incorrect PATCH readback', async () => {
   const calls = fixture('wrong-update');

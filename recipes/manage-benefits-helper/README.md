@@ -2,6 +2,8 @@
 
 Publish a Benefits Helper, revise how it cites policy dates, and verify that deleting the demo agent makes its ID return 404. The Agents CRUD APIs are generally available.
 
+Benefits Helper answers benefits questions and links to the policy behind each answer. It can ask which region applies, cite the source, and have Policy Checker review the answer. In this walkthrough you publish that definition, make one change in code, check it in Agent Builder, and delete the demo agent.
+
 Each live run creates and deletes a uniquely named agent. Use a test instance. The offline tests need no credentials.
 
 ## Prerequisites
@@ -43,15 +45,19 @@ Each live run creates and deletes a uniquely named agent. Use a test instance. T
    npm run login -- --email "<work-email>"
    ```
 
-6. **Verify one disposable run**
-   Every run publishes a new, uniquely named demo agent and deletes only the ID returned by that create call. Do not retry an uncertain create blindly; check Builder first. No command accepts an existing agent ID. The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem.
+6. **Read the publish payload**
+   Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. The CLI adds a unique suffix to the name so each run is a separate demo copy.
+
+7. **Verify one disposable run**
+   The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. After the first GET, PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET checks the saved text and confirms the tools, skill, and subagent are unchanged. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.
 
    ```bash
    npm start -- --email "<work-email>" --yes
    ```
 
-7. **Inspect the change in Builder**
-   Run another disposable example in an interactive terminal. Open the printed agent name in Builder. Compare Instructions and Capabilities with the first GET, press Enter to patch, refresh Builder, then press Enter again to delete the demo agent.
+8. **Inspect the change in Builder**
+   For the side-by-side check shown in the video, run a new demo with `--inspect`. At the first pause, open the printed agent name in Builder and compare Instructions and Capabilities with the GET output. Press Enter to PATCH, refresh Builder, and find the new effective-date sentence in both Builder and the fresh GET. Press Enter again to delete the copy and verify the 404.
+
    ```bash
    npm start -- --email "<work-email>" --yes --inspect
    ```

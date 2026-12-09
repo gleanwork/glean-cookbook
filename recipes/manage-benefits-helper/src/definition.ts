@@ -1,6 +1,7 @@
 import type { Glean } from '@gleanwork/api-client';
 
-// Taken from the Benefits Helper Builder export. SDK create publishes by default.
+// The video's REST request sets draft: false. In @gleanwork/api-client 0.21.2,
+// agents.create publishes by default and the create-request type has no draft field.
 export const definition = {
   name: 'Benefits Helper',
   description: 'Answers benefits questions with links to the current policy.',

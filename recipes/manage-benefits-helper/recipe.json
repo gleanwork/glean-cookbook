@@ -27,7 +27,7 @@
   "demoQueries": [
     {
       "query": "Publish a Benefits Helper, revise how it cites policy dates, and verify that deleting the demo agent makes its ID return 404.",
-      "expectedBehavior": "The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem. The CLI reports cleanup only after it succeeds."
+      "expectedBehavior": "The CLI prints the complete create payload and follows POST 201 → GET 200 → PATCH 200 → GET 200 → DELETE 204 → GET 404. The second GET shows the added effective-date instruction and unchanged capabilities. Cleanup verification requires the agent-not-found problem for the same ID."
     }
   ],
   "codeAssets": [
@@ -68,15 +68,20 @@
       "command": "npm run login -- --email \"<work-email>\""
     },
     {
+      "kind": "manual",
+      "title": "Read the publish payload",
+      "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. The CLI adds a unique suffix to the name so each run is a separate demo copy."
+    },
+    {
       "kind": "verify-live",
       "title": "Verify one disposable run",
-      "description": "Every run publishes a new, uniquely named demo agent and deletes only the ID returned by that create call. Do not retry an uncertain create blindly; check Builder first. No command accepts an existing agent ID. The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem.",
+      "description": "The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. After the first GET, PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET checks the saved text and confirms the tools, skill, and subagent are unchanged. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.",
       "command": "npm start -- --email \"<work-email>\" --yes"
     },
     {
       "kind": "run",
       "title": "Inspect the change in Builder",
-      "description": "Run another disposable example in an interactive terminal. Open the printed agent name in Builder. Compare Instructions and Capabilities with the first GET, press Enter to patch, refresh Builder, then press Enter again to delete the demo agent.",
+      "description": "For the side-by-side check shown in the video, run a new demo with `--inspect`. At the first pause, open the printed agent name in Builder and compare Instructions and Capabilities with the GET output. Press Enter to PATCH, refresh Builder, and find the new effective-date sentence in both Builder and the fresh GET. Press Enter again to delete the copy and verify the 404.",
       "command": "npm start -- --email \"<work-email>\" --yes --inspect"
     }
   ],
@@ -125,12 +130,12 @@
     }
   ],
   "aiPrompt": "Scaffold Manage a Benefits Helper agent. Ask for the work email and run the offline tests. Use the official OAuth CLI with agents:read and agents:write or a user-scoped token. Explain that the live command publishes and deletes a disposable agent before running it. The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem. Every run publishes a new, uniquely named demo agent and deletes only the ID returned by that create call. Do not retry an uncertain create blindly; check Builder first. No command accepts an existing agent ID.",
-  "llmContext": "Use the supplied definition from Agent Builder. Only change the name to distinguish runs. Update just instructions, compare the GET before and after the patch, and confirm the final 404 refers to the same agent.",
+  "llmContext": "Use the supplied definition from Agent Builder. Only change the name to distinguish runs. Update just instructions, compare the GET before and after the patch, and confirm the final 404 refers to the same agent. The video explicitly sets draft: false; the pinned SDK publishes by default. Show the complete payload, all six method/path pairs for this run, and the final DELETE 204 and GET 404 results.",
   "goDependency": false,
   "hidden": false,
   "tags": ["agents", "platform-api", "crud"],
   "content": {
-    "problem": "A benefits team wants every answer to lead with the effective date when the policy states one. Make that single change in code, check it in Agent Builder, and remove the enrollment demo afterward.",
+    "problem": "Benefits Helper answers benefits questions and links to the policy behind each answer. It can ask which region applies, cite the source, and have Policy Checker review the answer. In this walkthrough you publish that definition, make one change in code, check it in Agent Builder, and delete the demo agent.",
     "takeItFurther": [
       "Adapt the effective-date rule for a different policy requirement and repeat the workflow with a new demo copy."
     ],
@@ -152,11 +157,17 @@
     ]
   },
   "codeWalkthrough": {
-    "intro": "A benefits team wants every answer to lead with the effective date when the policy states one. Make that single change in code, check it in Agent Builder, and remove the enrollment demo afterward.",
+    "intro": "Start with the definition, then follow the returned agent ID through each request. The CLI prints the concrete paths for your run rather than reusing the ID in the video.",
     "examples": [
       {
+        "title": "Read the complete Benefits Helper definition",
+        "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. The CLI adds a unique suffix to the name so each run is a separate demo copy.",
+        "source": "src/definition.ts",
+        "language": "typescript"
+      },
+      {
         "title": "Publish, update, and verify deletion",
-        "description": "The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem.",
+        "description": "The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. After the first GET, PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET checks the saved text and confirms the tools, skill, and subagent are unchanged. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.",
         "source": "src/workflow.ts",
         "language": "typescript"
       }
