@@ -1,0 +1,131 @@
+import { run, effectiveDate } from './workflow.js';
+import { definition } from './definition.js';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { beforeAll, afterAll, afterEach, expect, test, vi } from 'vitest';
+import { createGleanClient } from './client.js';
+const origin = 'https://sandbox.example.com',
+  base = origin + '/api/agents',
+  id = 'new-agent-id';
+const server = setupServer();
+const optInRequests: string[] = [];
+beforeAll(() => {
+  server.events.on('request:start', ({ request }) => {
+    if (request.headers.has('X-Glean-Include-Experimental'))
+      optInRequests.push(`${request.method} ${request.url}`);
+  });
+  server.listen({ onUnhandledRequest: 'error' });
+});
+afterEach(() => {
+  server.resetHandlers();
+  vi.unstubAllEnvs();
+  expect(optInRequests.splice(0)).toEqual([]);
+});
+afterAll(() => server.close());
+const noop = () => Promise.resolve();
+const client = () => {
+  vi.stubEnv('GLEAN_API_TOKEN', 'fixture-only');
+  return createGleanClient({ serverUrl: origin });
+};
+
+function fixture(
+  mode:
+    | 'ok'
+    | 'wrong-update'
+    | 'wrong-404'
+    | 'create-fails'
+    | 'delete-fails' = 'ok',
+) {
+  let name = '',
+    instructions = definition.instructions,
+    deleted = false;
+  const calls: string[] = [];
+  const response = () => ({
+    request_id: 'fixture',
+    agent: {
+      ...definition,
+      name,
+      instructions,
+      capabilities: {},
+      agent_id: id,
+    },
+  });
+  server.use(
+    http.post(base, async ({ request }) => {
+      calls.push('POST');
+      const body = (await request.json()) as typeof definition;
+      expect(body).toEqual({
+        ...definition,
+        name: expect.stringMatching(/^Benefits Helper /) as string,
+      });
+      name = body.name;
+      return mode === 'create-fails'
+        ? new HttpResponse(null, { status: 503 })
+        : HttpResponse.json(response(), { status: 201 });
+    }),
+    http.get(base + '/' + id, () => {
+      calls.push('GET');
+      if (!deleted) return HttpResponse.json(response());
+      return HttpResponse.json(
+        {
+          type: 'about:blank',
+          status: 404,
+          title: 'Not found',
+          code: 'resource_not_found',
+          detail: mode === 'wrong-404' ? 'Route not found' : 'Agent not found',
+          request_id: 'r',
+        },
+        {
+          status: 404,
+          headers: { 'Content-Type': 'application/problem+json' },
+        },
+      );
+    }),
+    http.patch(base + '/' + id, async ({ request }) => {
+      calls.push('PATCH');
+      const body = (await request.json()) as { instructions: string };
+      expect(body).toEqual({
+        instructions: definition.instructions + ' ' + effectiveDate,
+      });
+      if (mode !== 'wrong-update') instructions = body.instructions;
+      return HttpResponse.json(response());
+    }),
+    http.delete(base + '/' + id, () => {
+      calls.push('DELETE');
+      deleted = true;
+      return new HttpResponse(null, {
+        status: mode === 'delete-fails' ? 403 : 204,
+      });
+    }),
+  );
+  return calls;
+}
+test('publishes the export-derived definition, patches one field, then proves deletion', async () => {
+  const calls = fixture(),
+    pause = vi.fn(noop),
+    log = vi.fn();
+  await run(await client(), log, pause);
+  expect(calls).toEqual(['POST', 'GET', 'PATCH', 'GET', 'DELETE', 'GET']);
+  expect(pause).toHaveBeenCalledTimes(2);
+  expect(log).toHaveBeenLastCalledWith(
+    expect.stringContaining('Cleanup verified'),
+  );
+});
+test('cleans up after an incorrect PATCH readback', async () => {
+  const calls = fixture('wrong-update');
+  await expect(run(await client(), vi.fn(), noop)).rejects.toThrow();
+  expect(calls.at(-1)).toBe('DELETE');
+});
+test('does not interpret an unrelated 404 as deletion proof', async () => {
+  fixture('wrong-404');
+  await expect(run(await client(), vi.fn(), noop)).rejects.toThrow();
+});
+test('never guesses a target or retries an uncertain create', async () => {
+  const calls = fixture('create-fails');
+  await expect(run(await client(), vi.fn(), noop)).rejects.toThrow();
+  expect(calls).toEqual(['POST']);
+});
+test('reports the remaining ID if cleanup fails', async () => {
+  fixture('delete-fails');
+  await expect(run(await client(), vi.fn(), noop)).rejects.toThrow(id);
+});
