@@ -123,7 +123,7 @@
       "icon": "agent"
     }
   ],
-  "aiPrompt": "Scaffold this recipe and run its offline tests. Ask for the target sandbox and authentication method. Explain the writes before running a live command: create and edit a new draft, publish the component-summary baseline, save two versions, read the newer one, delete the older one, and verify the live instructions. The verification command also deletes this run’s agent; the interactive walkthrough retains it. Never target a writer by name or reuse an existing ID.",
+  "aiPrompt": "Scaffold this recipe and run its offline tests. Ask for the target sandbox and authentication method. Explain the writes before running a live command: create and edit a new draft, publish the component-summary baseline, save both versions, read Component summaries with impact, delete only the returned ID for Component summaries, and verify the live instructions. The verification command also deletes this run’s agent; the interactive walkthrough retains it. Never target a writer by name or reuse an existing ID.",
   "llmContext": "Use the pinned Glean auth provider and SDK. Use authenticated Platform REST for the draft flag and saved-version endpoints not exposed by the pinned SDK. Each version POST takes a complete agent definition and display_name. Follow returned IDs and cursors. Do not publish or restore the impact instructions.",
   "goDependency": false,
   "hidden": false,
