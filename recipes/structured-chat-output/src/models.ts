@@ -1,13 +1,11 @@
 import type { Glean } from '@gleanwork/api-client';
 import type { PlatformModel } from '@gleanwork/api-client/models/components';
-import type { StructuredOutputBridge } from './structured-output-shim.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 
 export async function listStructuredOutputModels(
   client: Glean,
-  bridge: StructuredOutputBridge,
 ): Promise<PlatformModel[]> {
   const eligible: PlatformModel[] = [];
   let cursor: string | undefined;
@@ -15,7 +13,7 @@ export async function listStructuredOutputModels(
   for (let pageIndex = 0; pageIndex < MAX_PAGES; pageIndex += 1) {
     const page = await client.models.list(PAGE_SIZE, cursor);
     for (const model of page.results) {
-      if (model.endpoints.chat && bridge.supportsStructuredOutput(model.id)) {
+      if (model.endpoints.chat?.structured_output === true) {
         eligible.push(model);
       }
     }
@@ -28,10 +26,9 @@ export async function listStructuredOutputModels(
 
 export async function selectStructuredOutputModel(
   client: Glean,
-  bridge: StructuredOutputBridge,
   requestedModel?: string,
 ): Promise<PlatformModel> {
-  const eligible = await listStructuredOutputModels(client, bridge);
+  const eligible = await listStructuredOutputModels(client);
   const firstEligible = eligible[0];
   if (!firstEligible) {
     throw new Error(

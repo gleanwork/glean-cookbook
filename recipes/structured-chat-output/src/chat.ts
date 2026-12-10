@@ -25,6 +25,20 @@ export interface StructuredChatResult {
   citations: CitationSource[];
 }
 
+function extractStructuredOutput(
+  response: PlatformChatCompletedResponse,
+): Record<string, unknown> | undefined {
+  for (const message of response.output) {
+    if (message.type !== 'MESSAGE' || message.role !== 'ASSISTANT') continue;
+    for (const content of message.content) {
+      if (content.type === 'OUTPUT_TEXT' && content.structured_output) {
+        return content.structured_output;
+      }
+    }
+  }
+  return undefined;
+}
+
 function extractCitations(
   response: PlatformChatCompletedResponse,
 ): CitationSource[] {
@@ -84,27 +98,22 @@ export async function runStructuredChat(
   }: StructuredChatOptions,
   target: OutputTarget = process.stdout,
 ): Promise<StructuredChatResult> {
-  const { client, structuredOutput } = await createGleanClient({
-    email,
-    serverUrl,
-  });
+  const client = await createGleanClient({ email, serverUrl });
   const selectedModel = await selectStructuredOutputModel(
     client,
-    structuredOutput,
     requestedModel,
   );
 
-  const response = await structuredOutput.withTextFormat(
-    { format: TOPIC_SUMMARY_FORMAT },
-    () =>
-      client.chat.create({
-        input: prompt,
-        model: selectedModel.id,
-        store: false,
-      }),
-  );
+  const response = await client.chat.create({
+    input: prompt,
+    model: selectedModel.id,
+    store: false,
+    text: {
+      format: TOPIC_SUMMARY_FORMAT,
+    },
+  });
 
-  const parsed = structuredOutput.getStructuredOutput(response.id);
+  const parsed = extractStructuredOutput(response);
   if (!parsed) {
     throw new Error(
       'Platform Chat completed without a structured_output object in the response.',

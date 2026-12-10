@@ -2,7 +2,7 @@
 
 Use the Platform Chat API to discover a structured-output-capable model, constrain a non-streaming Chat response to a JSON Schema, and read typed JSON alongside source citations.
 
-> **Pending SDK release:** This hidden draft recipe currently pins `@gleanwork/api-client` `0.21.2` and includes a temporary HTTPClient hook bridge (`src/structured-output-shim.ts`) for `text.format`, `output[].content[].structured_output`, and `endpoints.chat.structured_output`. Remove that shim and bump the pinned SDK version once the structured output fields promote to `beta` and `@gleanwork/api-client` regenerates.
+> **Pending SDK release:** This hidden draft recipe targets the structured output fields (`text.format`, `output[].content[].structured_output`, and `endpoints.chat.structured_output`) in the Platform API spec. It currently pins `@gleanwork/api-client` `0.21.2` without any shim or workaround; bump the pinned SDK version once `@gleanwork/api-client` regenerates with structured output support.
 
 ## Prerequisites
 

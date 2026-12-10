@@ -1,5 +1,3 @@
-import type { ChatJsonSchemaFormat } from './structured-output-shim.js';
-
 export interface TopicSummary {
   topic: string;
   summary: string;
@@ -48,8 +46,8 @@ export const TOPIC_SUMMARY_SCHEMA: Record<string, unknown> = {
   },
 };
 
-export const TOPIC_SUMMARY_FORMAT: ChatJsonSchemaFormat = {
-  type: 'JSON_SCHEMA',
+export const TOPIC_SUMMARY_FORMAT = {
+  type: 'JSON_SCHEMA' as const,
   name: 'topic_summary',
   description: 'Structured summary of a company topic grounded in Glean.',
   schema: TOPIC_SUMMARY_SCHEMA,

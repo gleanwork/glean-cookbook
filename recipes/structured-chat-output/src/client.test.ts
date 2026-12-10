@@ -47,7 +47,7 @@ test('discovers the backend from work email and sends the fallback token', async
     }),
   );
 
-  const { client } = await createGleanClient({ email: 'person@example.com' });
+  const client = await createGleanClient({ email: 'person@example.com' });
   assert.ok(client instanceof Glean);
   await client.models.list();
   assert.deepEqual(authorizations, ['Bearer fixture-token']);

@@ -1,9 +1,5 @@
 import { Glean, type SDKOptions } from '@gleanwork/api-client';
 import { createGleanTokenProvider, discoverGleanTenant } from '@gleanwork/auth';
-import {
-  createStructuredOutputBridge,
-  type StructuredOutputBridge,
-} from './structured-output-shim.js';
 
 // Keep these identical to the `login` script in package.json.
 export const SCOPES = ['chat', 'models'];
@@ -13,11 +9,6 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
 export interface GleanClientTarget {
   email?: string;
   serverUrl?: string;
-}
-
-export interface GleanClientBundle {
-  client: Glean;
-  structuredOutput: StructuredOutputBridge;
 }
 
 async function resolveServerUrl({ email, serverUrl }: GleanClientTarget) {
@@ -37,7 +28,7 @@ async function resolveServerUrl({ email, serverUrl }: GleanClientTarget) {
 
 export async function createGleanClient(
   target: GleanClientTarget,
-): Promise<GleanClientBundle> {
+): Promise<Glean> {
   const server = new URL(await resolveServerUrl(target));
   const loopback = LOOPBACK_HOSTS.has(server.hostname);
   if (
@@ -52,8 +43,6 @@ export async function createGleanClient(
     throw new Error('Use a complete Glean backend HTTPS origin.');
   }
 
-  const structuredOutput = createStructuredOutputBridge();
-
   // GLEAN_API_TOKEN is a non-interactive fallback. Otherwise the provider
   // reads and refreshes the credentials that `npm run login` stored.
   const options = {
@@ -61,11 +50,7 @@ export async function createGleanClient(
     apiToken:
       process.env.GLEAN_API_TOKEN?.trim() ||
       createGleanTokenProvider({ serverUrl: server.origin, scopes: SCOPES }),
-    httpClient: structuredOutput.httpClient,
   } satisfies SDKOptions;
 
-  return {
-    client: new Glean(options),
-    structuredOutput,
-  };
+  return new Glean(options);
 }
