@@ -666,6 +666,176 @@
     }
   },
   {
+    "id": "compare-release-note-versions",
+    "title": "Draft, publish, and version a release-note writer",
+    "description": "Draft and publish Release-Note Writer, save two named versions, then delete the older snapshot without changing the published instructions.",
+    "sidebarLabel": "Compare release-note versions",
+    "surfaces": ["platform-api"],
+    "capabilities": ["agents"],
+    "status": "quickstart",
+    "visibility": "preview",
+    "category": "agent",
+    "level": "Beginner",
+    "levels": { "minimal": true, "wow": false },
+    "timeEstimate": "~10 min",
+    "icon": "agent",
+    "requiredScopes": ["agents:read", "agents:write"],
+    "authMethod": ["client-api-oauth-or-token"],
+    "buildMethod": "scaffold",
+    "languages": ["typescript"],
+    "prerequisites": [
+      "Node.js 22.12.0 or newer",
+      "A Glean test instance with Code Search and User Memory Tool available, and permission to create, edit, publish, and delete your own test agents."
+    ],
+    "demoQueries": [
+      {
+        "query": "How can I try a release-note instruction change without publishing it?",
+        "expectedBehavior": "The writer is created and edited as a draft, then published. The CLI lists Component summaries with impact before Component summaries, reads the newer instructions, deletes the older version, and confirms only the newer snapshot remains. A final read returns the published baseline instructions."
+      }
+    ],
+    "codeAssets": [
+      {
+        "repoPath": "recipes/compare-release-note-versions",
+        "language": "typescript",
+        "description": "Draft and publish Release-Note Writer, save two named versions, then delete the older snapshot without changing the published instructions."
+      }
+    ],
+    "steps": [
+      {
+        "kind": "scaffold",
+        "title": "Copy the example",
+        "description": "Copy the self-contained CLI and its tests.",
+        "command": "npx -y tiged@2.12.8 gleanwork/glean-cookbook/recipes/compare-release-note-versions compare-release-note-versions"
+      },
+      {
+        "kind": "install",
+        "title": "Install the pinned dependencies",
+        "description": "Enter the copied directory once. Run the remaining commands there.",
+        "command": "cd compare-release-note-versions && npm ci"
+      },
+      {
+        "kind": "manual",
+        "title": "Run the offline tests",
+        "description": "Exercise the workflow with mocked HTTP responses. These tests do not access a tenant.",
+        "command": "npm test"
+      },
+      {
+        "kind": "configure",
+        "title": "Choose a test instance",
+        "description": "Use a trusted sandbox where you can publish a new writer. For non-interactive access, set GLEAN_SERVER_URL to the backend HTTPS origin and GLEAN_API_TOKEN to a user-scoped token with agents:read and agents:write. With both variables set, skip sign-in and omit --email and its value from the commands below."
+      },
+      {
+        "kind": "authenticate",
+        "title": "Sign in to Glean",
+        "description": "Authorize agents:read and agents:write with your work email. If discovery selects the wrong instance, use --server-url with your backend HTTPS origin instead of --email for login and subsequent commands.",
+        "command": "npm run login -- --email \"<work-email>\""
+      },
+      {
+        "kind": "verify-live",
+        "title": "Verify the workflow on a disposable writer",
+        "description": "This command creates a new draft, edits its instructions, and publishes it. It saves both versions, reads the newer one, deletes the older one, and checks the remaining snapshot and published instructions. The explicit --cleanup-agent flag then deletes the test writer itself. If creation times out, inspect Builder before trying again.",
+        "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent"
+      },
+      {
+        "kind": "run",
+        "title": "Inspect a draft and both snapshots in Builder",
+        "description": "Start a fresh run. Use the printed agent ID to find it in Builder. At the first pause, inspect the edited draft; at the second, inspect the two saved versions. Press Enter to delete only the older snapshot. This run keeps the published writer and Component summaries with impact. To remove them later, delete only the printed agent ID in your sandbox.",
+        "command": "npm start -- --email \"<work-email>\" --yes --inspect"
+      }
+    ],
+    "execution": {
+      "type": "cli",
+      "questions": [
+        { "id": "work-email", "prompt": "What is your work email address?" }
+      ],
+      "auth": [
+        {
+          "kind": "oauth-with-token-fallback",
+          "scopes": ["agents:read", "agents:write"],
+          "setupCommand": "npm run login -- --email \"<work-email>\"",
+          "credentialVariable": "GLEAN_API_TOKEN"
+        }
+      ],
+      "verification": {
+        "kind": "automated",
+        "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent",
+        "expectedDuration": "about 1 minute after sign-in",
+        "startsOwnServer": false
+      },
+      "run": {
+        "command": "npm start -- --email \"<work-email>\" --yes --inspect",
+        "userBrowser": false
+      }
+    },
+    "architecture": [
+      {
+        "label": "Draft → published",
+        "caption": "edit instructions, then publish the baseline",
+        "icon": "terminal"
+      },
+      {
+        "label": "Saved versions",
+        "caption": "save two full definitions; inspect the newer one",
+        "icon": "agent"
+      },
+      {
+        "label": "Published writer",
+        "caption": "delete the older snapshot; verify the live instructions",
+        "icon": "agent"
+      }
+    ],
+    "aiPrompt": "Scaffold this recipe and run its offline tests. Ask for the target sandbox and authentication method. Explain the writes before running a live command: create and edit a new draft, publish the component-summary baseline, save two versions, read the newer one, delete the older one, and verify the live instructions. The verification command also deletes this run’s agent; the interactive walkthrough retains it. Never target a writer by name or reuse an existing ID.",
+    "llmContext": "Use the pinned Glean auth provider and SDK. Use authenticated Platform REST for the draft flag and saved-version endpoints not exposed by the pinned SDK. Each version POST takes a complete agent definition and display_name. Follow returned IDs and cursors. Do not publish or restore the impact instructions.",
+    "goDependency": false,
+    "hidden": false,
+    "tags": ["agents", "platform-api", "versions"],
+    "content": {
+      "problem": "You want release notes to explain what changed for the user, but the live writer should keep grouping changes by component and citing each PR. Save the impact instruction as a version you can inspect without publishing it.",
+      "takeItFurther": [
+        "Inspect the remaining snapshot beside the published instructions in Builder. Use the agent ID from this run; separate runs can have the same display name."
+      ],
+      "guardrails": [
+        {
+          "title": "Use the ID returned by create",
+          "rule": "The CLI never accepts an existing agent ID or searches by name. If the create response is lost, check Builder before retrying. Do not rerun writes automatically."
+        },
+        {
+          "title": "Send complete snapshots",
+          "rule": "A version is not a patch. Include the tools, skill, search configuration, trigger, and instructions each time. Only the second snapshot adds the user-impact sentence."
+        },
+        {
+          "title": "Choose what to delete",
+          "rule": "The walkthrough deletes only the older returned version ID. Only the explicit --cleanup-agent option also deletes the newly created agent and its remaining version."
+        }
+      ],
+      "limitations": [
+        {
+          "title": "Definitions, not generated notes",
+          "description": "The CLI does not invoke the writer, fetch merged PRs, or publish release notes. The tool configuration mirrors the Builder example; review tool permissions before adapting it outside a sandbox."
+        }
+      ]
+    },
+    "codeWalkthrough": {
+      "intro": "The published baseline groups changes by component and cites the PR number. The newer saved version adds a user-impact sentence, without changing what is live.",
+      "examples": [
+        {
+          "title": "Build two complete version bodies",
+          "description": "Start from the same writer definition, including Code Search, User Memory Tool, the release-note-editor skill, Glean Search, and a chat trigger. Change only the instructions.",
+          "source": "src/definition.ts",
+          "language": "typescript",
+          "code": "// A complete writable definition, without runtime IDs or publication state.\nexport const starter = {\n  \"name\": \"Release-Note Writer\",\n  \"description\": \"Turn supplied PR summaries into release notes.\",\n  \"instructions\": \"Turn supplied merged PR summaries into concise release notes.\",\n  \"tools\": [\n    {\n      \"tool_provider_id\": \"native\",\n      \"selected_tools\": [\n        {\n          \"display_name\": \"Code Search\"\n        },\n        {\n          \"display_name\": \"User Memory Tool\"\n        }\n      ],\n      \"customisation_data\": {\n        \"skip_confirmation\": true\n      }\n    }\n  ],\n  \"skills\": [\n    {\n      \"display_name\": \"release-note-editor\",\n      \"main_content\": \"---\\nname: release-note-editor\\ndescription: Check release notes against the supplied merged PR summaries.\\n---\\n\\nCheck each release-note item against its source summary. Use Code Search only to confirm a component name mentioned in the supplied summaries. Do not infer that a merged change has shipped. Flag unsupported claims, and never publish the notes.\\n\"\n    }\n  ],\n  \"glean_search_config\": {},\n  \"trigger\": {\n    \"type\": \"CHAT_MESSAGE\"\n  }\n};\nexport const baseline = { ...starter, instructions: starter.instructions + \" Group changes by component and include the PR number for each item.\" };\nexport const candidate = { ...baseline, instructions: baseline.instructions + \" End each item with one sentence explaining what changed for the user.\" };\n"
+        },
+        {
+          "title": "Publish once and compare the saved version",
+          "description": "Use draft: true for creation and the edit, then PATCH only draft: false. Save both versions and use their returned IDs, not display names or numerical order. After the older snapshot is deleted, read the writer again to check the published instructions.",
+          "source": "src/workflow.ts",
+          "language": "typescript",
+          "code": "import assert from 'node:assert/strict';\nimport { z } from 'zod';\nimport type { createGleanClient } from './client.js';\nimport { starter, baseline, candidate } from './definition.js';\n\nconst writer = z.object({ name: z.string(), instructions: z.string() });\nconst agent = z.object({ agent: writer.extend({ agent_id: z.string().min(1), is_draft: z.boolean().optional() }) });\nconst summary = z.object({ version_id: z.string().min(1), display_name: z.string() });\nconst snapshot = z.object({ version: summary.extend({ agent: writer }) });\nconst page = z.object({ results: summary.array(), has_more: z.boolean(), next_cursor: z.string().nullish() });\ntype Client = Awaited<ReturnType<typeof createGleanClient>>;\n\nasync function listVersions(client: Client, path: string[]) {\n  const rows: z.infer<typeof summary>[] = [];\n  const seen = new Set<string>();\n  let cursor: string | undefined;\n  for (;;) {\n    const result = page.parse(await client.request('GET', path, undefined, cursor));\n    rows.push(...result.results);\n    if (!result.has_more) return rows;\n    assert.ok(result.next_cursor && !seen.has(result.next_cursor), 'Invalid version pagination cursor.');\n    cursor = result.next_cursor;\n    seen.add(cursor);\n  }\n}\n\nexport async function run(client: Client, log: (s: string) => void, pause: (message: string) => Promise<void>, cleanupAgent = false) {\n  log('Creating a new Release-Note Writer. If the create response is lost, inspect Builder before retrying.');\n  const created = agent.parse(await client.request('POST', [], { ...starter, draft: true })).agent;\n  assert.equal(created.name, starter.name);\n  const id = created.agent_id;\n  const versions = [id, 'versions'];\n  log(`Created ${created.name} (${id}). Use this ID, not the name, to find this run.`);\n  try {\n    assert.equal(created.is_draft, true, 'Create did not return a draft.');\n    assert.equal(created.instructions, starter.instructions);\n    const edit = agent.parse(await client.request('PATCH', [id], { instructions: baseline.instructions, draft: true })).agent;\n    assert.equal(edit.agent_id, id);\n    assert.equal(edit.is_draft, true);\n    assert.equal(edit.instructions, baseline.instructions);\n    log(`Draft instructions: ${edit.instructions}`);\n    await pause('Inspect the edited draft before publishing.');\n\n    const published = agent.parse(await client.request('PATCH', [id], { draft: false })).agent;\n    assert.equal(published.agent_id, id);\n    assert.notEqual(published.is_draft, true);\n    assert.equal(published.instructions, baseline.instructions);\n    log(`Published the component-summary baseline (${id}).`);\n\n    // Save full definitions. Omitted fields are not inherited from the live agent.\n    const save = async (display_name: string, definition: typeof starter) => {\n      const { version } = snapshot.parse(await client.request('POST', versions, { display_name, agent: definition }));\n      assert.equal(version.display_name, display_name);\n      assert.equal(version.agent.name, definition.name);\n      assert.equal(version.agent.instructions, definition.instructions);\n      return { display_name, version_id: version.version_id };\n    };\n    const older = await save('Component summaries', baseline);\n    const newer = await save('Component summaries with impact', candidate);\n    assert.notEqual(older.version_id, newer.version_id);\n    const listed = await listVersions(client, versions);\n    assert.deepEqual(listed, [newer, older], 'Expected only the two new snapshots, newest first.');\n    log(`Saved versions (newest first): ${listed.map(v => `${v.display_name} (${v.version_id})`).join(', ')}`);\n\n    const { version } = snapshot.parse(await client.request('GET', [...versions, newer.version_id]));\n    assert.equal(version.version_id, newer.version_id);\n    assert.equal(version.display_name, newer.display_name);\n    assert.equal(version.agent.name, starter.name);\n    assert.equal(version.agent.instructions, candidate.instructions);\n    log(`Newer snapshot: ${version.agent.instructions}`);\n    await pause(`Inspect both versions before deleting only ${older.display_name} (${older.version_id}).`);\n\n    await client.request('DELETE', [...versions, older.version_id]);\n    assert.deepEqual(await listVersions(client, versions), [newer], 'Expected only the newer snapshot after deletion.');\n    const { agent: live } = await client.sdk.agents.get(id);\n    assert.equal(live.agent_id, id);\n    assert.equal(live.name, starter.name);\n    assert.equal(live.instructions, published.instructions, 'The live instructions changed.');\n    log(`Only ${newer.display_name} (${newer.version_id}) remains saved. Live instructions are unchanged: ${live.instructions}`);\n  } finally {\n    if (cleanupAgent) {\n      log(`Cleanup requested: deleting only this run’s agent (${id}). If deletion fails, check that ID in Builder.`);\n      await client.sdk.agents.delete(id);\n      log(`Deleted verification agent ${id}.`);\n    }\n  }\n}\n"
+        }
+      ]
+    }
+  },
+  {
     "id": "connect-mcp-hosts",
     "title": "Connect Glean MCP to your AI tools",
     "description": "Point Claude Code, Cursor, and Claude Desktop at your Glean MCP endpoint and run one enterprise task from each — same context, three surfaces.",

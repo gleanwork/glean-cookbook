@@ -25,7 +25,8 @@
       "recipes": [
         "triage-support-issue",
         "human-in-the-loop-agent",
-        "oncall-copilot"
+        "oncall-copilot",
+        "compare-release-note-versions"
       ]
     },
     {
