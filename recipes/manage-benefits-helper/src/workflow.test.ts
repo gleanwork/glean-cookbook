@@ -35,6 +35,7 @@ function fixture(
     | 'wrong-404'
     | 'create-fails'
     | 'delete-fails' = 'ok',
+  readback?: (agent: Record<string, unknown>, patched: boolean) => void,
 ) {
   let name = '',
     instructions = definition.instructions,
@@ -65,7 +66,11 @@ function fixture(
     }),
     http.get(base + '/' + id, () => {
       calls.push('GET');
-      if (!deleted) return HttpResponse.json(response());
+      if (!deleted) {
+        const body = structuredClone(response());
+        readback?.(body.agent, calls.includes('PATCH'));
+        return HttpResponse.json(body);
+      }
       return HttpResponse.json(
         {
           type: 'about:blank',
@@ -138,6 +143,68 @@ test('cleans up after an incorrect PATCH readback', async () => {
   const calls = fixture('wrong-update');
   await expect(run(await client(), vi.fn(), noop)).rejects.toThrow();
   expect(calls.at(-1)).toBe('DELETE');
+});
+test.each(['tools', 'skills', 'subagents', 'glean_search_config', 'trigger'])(
+  'rejects a missing %s on the first read, before PATCH',
+  async (field) => {
+    const calls = fixture('ok', (agent) => {
+      delete agent[field];
+    });
+    await expect(run(await client(), vi.fn(), noop)).rejects.toThrow(field);
+    expect(calls).toEqual(['POST', 'GET', 'DELETE']);
+  },
+);
+test('rejects an empty capabilities readback even if both reads would match', async () => {
+  const calls = fixture('ok', (agent) =>
+    Object.assign(agent, { tools: [], skills: [], subagents: [] }),
+  );
+  await expect(run(await client(), vi.fn(), noop)).rejects.toThrow(
+    'agent.tools',
+  );
+  expect(calls).toEqual(['POST', 'GET', 'DELETE']);
+});
+test.each([
+  'glean_search_config',
+  'trigger',
+  'description',
+  'use_agent_identity',
+])('detects an unintended PATCH change to %s', async (field) => {
+  const calls = fixture('ok', (agent, patched) => {
+    if (!patched) return;
+    if (field === 'glean_search_config') delete agent[field];
+    else
+      agent[field] =
+        field === 'trigger'
+          ? { type: 'INPUT_FORM' }
+          : field === 'description'
+            ? 'changed'
+            : true;
+  });
+  await expect(run(await client(), vi.fn(), noop)).rejects.toThrow(
+    'PATCH changed fields',
+  );
+  expect(calls).toEqual(['POST', 'GET', 'PATCH', 'GET', 'DELETE']);
+});
+test('rejects restricted search when the create payload requested all sources', async () => {
+  const calls = fixture('ok', (agent) => {
+    agent.glean_search_config = { datasource_instances: ['limited'] };
+  });
+  await expect(run(await client(), vi.fn(), noop)).rejects.toThrow(
+    'agent.glean_search_config',
+  );
+  expect(calls).toEqual(['POST', 'GET', 'DELETE']);
+});
+test('accepts a server-assigned subagent ID and a changing update timestamp', async () => {
+  fixture('ok', (agent, patched) => {
+    agent.glean_search_config = { urls: [], datasource_instances: [] };
+    agent.subagents = [
+      { ...definition.subagents[0], subagent_id: 'server-assigned' },
+    ];
+    agent.updated_at = patched
+      ? '2026-01-02T00:00:00Z'
+      : '2026-01-01T00:00:00Z';
+  });
+  await run(await client(), vi.fn(), noop);
 });
 test('does not interpret an unrelated 404 as deletion proof', async () => {
   fixture('wrong-404');

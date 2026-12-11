@@ -49,18 +49,23 @@ Each live run creates and deletes a uniquely named agent. Use a test instance. T
    Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. The CLI adds a unique suffix to the name so each run is a separate demo copy.
 
 7. **Verify one disposable run**
-   The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. After the first GET, PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET checks the saved text and confirms the tools, skill, and subagent are unchanged. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.
+   The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. The first GET checks the submitted definition, including tools, skill, subagent, search, and chat trigger. PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET verifies the edit and checks every other definition field against the first read. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.
 
    ```bash
    npm start -- --email "<work-email>" --yes
    ```
 
-8. **Inspect the change in Builder**
-   For the side-by-side check shown in the video, run a new demo with `--inspect`. At the first pause, open the printed agent name in Builder and compare Instructions and Capabilities with the GET output. Press Enter to PATCH, refresh Builder, and find the new effective-date sentence in both Builder and the fresh GET. Press Enter again to delete the copy and verify the 404.
+8. **Run the disposable workflow**
+
+   Run without pauses to verify a new demo copy, including cleanup. If you already ran the verification step, the workflow is identical; there is no need to run it twice.
 
    ```bash
-   npm start -- --email "<work-email>" --yes --inspect
+   npm start -- --email "<work-email>" --yes
    ```
+
+9. **Optional: inspect in your own terminal**
+
+   Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh copy. At each prompt, check the instructions and capabilities in Builder, then press Enter. On interruption the CLI attempts to delete only its returned ID. If cleanup cannot finish, find the printed ID in Builder and delete that demo copy manually.
 
 ## Authentication
 

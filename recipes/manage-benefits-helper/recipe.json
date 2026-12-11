@@ -75,14 +75,19 @@
     {
       "kind": "verify-live",
       "title": "Verify one disposable run",
-      "description": "The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. After the first GET, PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET checks the saved text and confirms the tools, skill, and subagent are unchanged. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.",
+      "description": "The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. The first GET checks the submitted definition, including tools, skill, subagent, search, and chat trigger. PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET verifies the edit and checks every other definition field against the first read. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.",
       "command": "npm start -- --email \"<work-email>\" --yes"
     },
     {
       "kind": "run",
-      "title": "Inspect the change in Builder",
-      "description": "For the side-by-side check shown in the video, run a new demo with `--inspect`. At the first pause, open the printed agent name in Builder and compare Instructions and Capabilities with the GET output. Press Enter to PATCH, refresh Builder, and find the new effective-date sentence in both Builder and the fresh GET. Press Enter again to delete the copy and verify the 404.",
-      "command": "npm start -- --email \"<work-email>\" --yes --inspect"
+      "title": "Run the disposable workflow",
+      "description": "Run without pauses to verify a new demo copy, including cleanup. If you already ran the verification step, the workflow is identical; there is no need to run it twice.",
+      "command": "npm start -- --email \"<work-email>\" --yes"
+    },
+    {
+      "kind": "manual",
+      "title": "Optional: inspect in your own terminal",
+      "description": "Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh copy. At each prompt, check the instructions and capabilities in Builder, then press Enter. On interruption the CLI attempts to delete only its returned ID. If cleanup cannot finish, find the printed ID in Builder and delete that demo copy manually."
     }
   ],
   "execution": {
@@ -108,7 +113,7 @@
       "startsOwnServer": false
     },
     "run": {
-      "command": "npm start -- --email \"<work-email>\" --yes --inspect",
+      "command": "npm start -- --email \"<work-email>\" --yes",
       "userBrowser": false
     }
   },
@@ -146,7 +151,7 @@
       },
       {
         "title": "Limit the update",
-        "rule": "Send only instructions in PATCH. Never target a demo copy by searching its name for cleanup."
+        "rule": "Send only instructions in PATCH. Use only the returned ID for cleanup. If interrupted and deletion is unconfirmed, check that ID in Builder and delete the demo manually."
       }
     ],
     "limitations": [
@@ -167,7 +172,7 @@
       },
       {
         "title": "Publish, update, and verify deletion",
-        "description": "The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. After the first GET, PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET checks the saved text and confirms the tools, skill, and subagent are unchanged. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.",
+        "description": "The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. The first GET checks the submitted definition, including tools, skill, subagent, search, and chat trigger. PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET verifies the edit and checks every other definition field against the first read. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.",
         "source": "src/workflow.ts",
         "language": "typescript"
       }

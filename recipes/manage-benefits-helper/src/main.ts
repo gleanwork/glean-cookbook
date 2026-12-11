@@ -32,16 +32,44 @@ async function main() {
   const terminal = values.inspect
     ? createInterface({ input: process.stdin, output: process.stdout })
     : undefined;
+  // Unwind through run's finally instead of exiting while a demo still exists.
+  // Don't abort an in-flight create or DELETE: wait for its ID or cleanup receipt.
+  const stop = new AbortController();
+  const interrupt = () => {
+    process.exitCode = 130;
+    stop.abort(new Error('Interrupted.'));
+  };
+  const terminate = () => {
+    process.exitCode = 143;
+    stop.abort(new Error('Terminated.'));
+  };
+  const closed = () => stop.abort(new Error('Inspection input closed.'));
+  process.on('SIGINT', interrupt);
+  process.on('SIGTERM', terminate);
+  terminal?.on('SIGINT', interrupt);
+  terminal?.on('close', closed);
   try {
-    await run(client, console.log, async (message) => {
-      if (terminal)
-        await terminal.question(message + ' Press Enter to continue. ');
-    });
+    await run(
+      client,
+      console.log,
+      async (message) => {
+        stop.signal.throwIfAborted();
+        if (terminal)
+          await terminal.question(message + ' Press Enter to continue. ', {
+            signal: stop.signal,
+          });
+      },
+      stop.signal,
+    );
   } finally {
+    process.off('SIGINT', interrupt);
+    process.off('SIGTERM', terminate);
+    terminal?.off('SIGINT', interrupt);
+    terminal?.off('close', closed);
     terminal?.close();
   }
 }
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : 'Recipe failed.');
-  process.exitCode = 1;
+  process.exitCode ||= 1;
 });
