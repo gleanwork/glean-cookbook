@@ -1,4 +1,3 @@
-// A complete writable definition, without runtime IDs or publication state.
 export const starter = {
   name: 'Release-Note Writer',
   description: 'Turn supplied PR summaries into release notes.',

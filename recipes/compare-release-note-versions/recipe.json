@@ -68,8 +68,8 @@
     },
     {
       "kind": "verify-live",
-      "title": "Verify the workflow on a disposable writer",
-      "description": "This command creates a new draft, edits its instructions, and publishes it. It saves both versions, reads the newer one, deletes the older one, and checks the remaining snapshot and published instructions. The explicit --cleanup-agent flag then deletes the test writer itself. If creation times out, inspect Builder before trying again.",
+      "title": "Try drafts and versions on a disposable writer",
+      "description": "Publish a draft that groups changes by component and cites each PR. Save two snapshots, adding a user-impact sentence only to the second. The CLI prints the saved instructions and the still-published baseline so you can see the difference. It deletes the older snapshot, then --cleanup-agent removes this test writer. If creation times out, inspect Builder before trying again.",
       "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent"
     },
     {
@@ -170,7 +170,7 @@
       },
       {
         "title": "Publish once and compare the saved version",
-        "description": "Use draft: true for creation and the edit, then PATCH only draft: false. Save both versions and use their returned IDs, not display names or numerical order. After the older snapshot is deleted, read the writer again to check the published instructions.",
+        "description": "Edit the draft and publish the component-summary instructions. Save two named snapshots, then read the newer one by its returned ID to see the extra user-impact sentence. Delete the older snapshot and read the live writer: it still uses the component-summary instructions.",
         "source": "src/workflow.ts",
         "language": "typescript"
       }

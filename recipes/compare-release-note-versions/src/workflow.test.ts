@@ -134,7 +134,6 @@ test('the authored agent command runs without terminal input and retains the wri
   const recipe = JSON.parse(
     await readFile(new URL('../recipe.json', import.meta.url), 'utf8'),
   ) as { execution: { run: { command: string } } };
-  // Use the documented env-based sandbox selection rather than tenant discovery.
   const [npm, ...args] = recipe.execution.run.command
     .replace(' --email "<work-email>"', '')
     .split(' ');
@@ -167,7 +166,14 @@ test('the authored agent command runs without terminal input and retains the wri
         GLEAN_SERVER_URL: `http://127.0.0.1:${address.port}`,
       },
     });
-    expect(stdout).toContain('Live instructions are unchanged');
+    expect(stdout).toContain(`Edited draft: ${baseline.instructions}`);
+    expect(stdout).toContain(
+      `Saved snapshot (${newer.display_name}): ${candidate.instructions}`,
+    );
+    expect(stdout).toContain(`Remaining snapshot: ${newer.display_name}`);
+    expect(stdout).toContain(
+      `Still published (${id}): ${baseline.instructions}`,
+    );
     expect(received).toEqual(
       steps.map((step) => `${step.method} ${step.path}`),
     );

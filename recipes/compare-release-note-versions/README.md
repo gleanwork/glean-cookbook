@@ -47,9 +47,9 @@ You want release notes to explain what changed for the user, but the live writer
    npm run login -- --email "<work-email>"
    ```
 
-6. **Verify the workflow on a disposable writer**
+6. **Try drafts and versions on a disposable writer**
 
-   This command creates a new draft, edits its instructions, and publishes it. It saves both versions, reads the newer one, deletes the older one, and checks the remaining snapshot and published instructions. The explicit --cleanup-agent flag then deletes the test writer itself. If creation times out, inspect Builder before trying again.
+   Publish a draft that groups changes by component and cites each PR. Save two snapshots, adding a user-impact sentence only to the second. The CLI prints the saved instructions and the still-published baseline so you can see the difference. It deletes the older snapshot, then --cleanup-agent removes this test writer. If creation times out, inspect Builder before trying again.
 
    ```bash
    npm start -- --email "<work-email>" --yes --cleanup-agent
