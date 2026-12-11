@@ -2,7 +2,7 @@
   "name": "manage-benefits-helper",
   "version": "0.0.0",
   "private": true,
-  "description": "Publish a Benefits Helper, revise how it cites policy dates, and verify that deleting the demo agent makes its ID return 404.",
+  "description": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo.",
   "type": "module",
   "scripts": {
     "login": "glean-auth login --scopes agents:read,agents:write",

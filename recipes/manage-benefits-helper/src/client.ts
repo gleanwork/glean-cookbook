@@ -1,7 +1,6 @@
 import { Glean, type SDKOptions } from '@gleanwork/api-client';
 import { createGleanTokenProvider, discoverGleanTenant } from '@gleanwork/auth';
 
-// Keep these identical to the `login` script in package.json.
 export const SCOPES = ['agents:read', 'agents:write'];
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
@@ -42,8 +41,6 @@ export async function createGleanClient(target: GleanClientTarget) {
     throw new Error('Use a complete Glean backend HTTPS origin.');
   }
 
-  // GLEAN_API_TOKEN is a non-interactive fallback. Otherwise the provider
-  // reads and refreshes the credentials that `npm run login` stored.
   const options = {
     serverURL: server.origin,
     apiToken:

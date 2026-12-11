@@ -32,8 +32,7 @@ async function main() {
   const terminal = values.inspect
     ? createInterface({ input: process.stdin, output: process.stdout })
     : undefined;
-  // Unwind through run's finally instead of exiting while a demo still exists.
-  // Don't abort an in-flight create or DELETE: wait for its ID or cleanup receipt.
+  // Let in-flight writes finish so cleanup has the returned ID.
   const stop = new AbortController();
   const interrupt = () => {
     process.exitCode = 130;

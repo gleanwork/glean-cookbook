@@ -1,6 +1,6 @@
 # Manage a Benefits Helper agent
 
-Publish a Benefits Helper, revise how it cites policy dates, and verify that deleting the demo agent makes its ID return 404. The Agents CRUD APIs are generally available.
+Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo. The Agents CRUD APIs are generally available.
 
 Benefits Helper answers benefits questions and links to the policy behind each answer. It can ask which region applies, cite the source, and have Policy Checker review the answer. In this walkthrough you publish that definition, make one change in code, check it in Agent Builder, and delete the demo agent.
 
@@ -48,8 +48,8 @@ Each live run creates and deletes a uniquely named agent. Use a test instance. T
 6. **Read the publish payload**
    Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. The CLI adds a unique suffix to the name so each run is a separate demo copy.
 
-7. **Verify one disposable run**
-   The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. The first GET checks the submitted definition, including tools, skill, subagent, search, and chat trigger. PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET verifies the edit and checks every other definition field against the first read. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.
+7. **Publish and edit a Benefits Helper**
+   Publish the Builder definition, then use the returned ID to read it back. The CLI shows Ask User Questions, Expert Search, the policy-citation skill, Policy Checker, Glean Search, and the chat trigger. PATCH adds one instruction: “Start each answer with the policy’s effective date, if stated.” Read the agent again to see the new sentence alongside the same capabilities. Finally, delete the demo and see `404 Agent not found` for its ID.
 
    ```bash
    npm start -- --email "<work-email>" --yes

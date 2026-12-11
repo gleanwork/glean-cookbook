@@ -113,6 +113,18 @@ test('publishes the export-derived definition, patches one field, then proves de
   expect(calls).toEqual(['POST', 'GET', 'PATCH', 'GET', 'DELETE', 'GET']);
   expect(pause).toHaveBeenCalledTimes(2);
   const messages = log.mock.calls.map(([text]) => String(text));
+  const reads = messages.filter(
+    (text) => text.startsWith('GET ') && text.includes('200 OK'),
+  );
+  expect(reads).toHaveLength(2);
+  for (const text of reads) {
+    expect(text).toContain('Tools: Ask User Questions, Expert Search');
+    expect(text).toContain('Skills: policy-citation');
+    expect(text).toContain('Subagents: Policy Checker');
+    expect(text).toContain('Glean Search: enabled; trigger: CHAT_MESSAGE');
+  }
+  expect(reads[0]).not.toContain(effectiveDate);
+  expect(reads[1]).toContain(effectiveDate);
   const path = `/api/agents/${id}`;
   expect(
     messages
@@ -151,6 +163,34 @@ test.each(['tools', 'skills', 'subagents', 'glean_search_config', 'trigger'])(
       delete agent[field];
     });
     await expect(run(await client(), vi.fn(), noop)).rejects.toThrow(field);
+    expect(calls).toEqual(['POST', 'GET', 'DELETE']);
+  },
+);
+test.each([
+  [
+    'tools',
+    [
+      {
+        ...definition.tools[0],
+        selected_tools: [{ display_name: 'Wrong tool' }],
+      },
+    ],
+  ],
+  ['skills', [{ ...definition.skills[0], main_content: 'Different policy' }]],
+  [
+    'subagents',
+    [{ ...definition.subagents[0], instructions: 'Different instructions' }],
+  ],
+  ['trigger', { type: 'INPUT_FORM' }],
+] as const)(
+  'rejects substituted %s, not just missing fields',
+  async (field, value) => {
+    const calls = fixture('ok', (agent) => {
+      agent[field] = value;
+    });
+    await expect(run(await client(), vi.fn(), noop)).rejects.toThrow(
+      `agent.${field}`,
+    );
     expect(calls).toEqual(['POST', 'GET', 'DELETE']);
   },
 );

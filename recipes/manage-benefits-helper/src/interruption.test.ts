@@ -45,8 +45,7 @@ test.each([
     const address = server.address();
     if (!address || typeof address === 'string')
       throw Error('Expected TCP address');
-    // Simulate TTY stdin without a platform-specific PTY dependency. Signals, readline,
-    // the CLI process and the HTTP socket are real; no interactive input is needed.
+    // Enable the inspection prompt on piped stdin; signals still reach a real child process.
     const child = spawn(
       process.execPath,
       [

@@ -1,7 +1,7 @@
 {
   "id": "manage-benefits-helper",
   "title": "Manage a Benefits Helper agent",
-  "description": "Publish a Benefits Helper, revise how it cites policy dates, and verify that deleting the demo agent makes its ID return 404. The Agents CRUD APIs are generally available.",
+  "description": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo. The Agents CRUD APIs are generally available.",
   "sidebarLabel": "Manage a benefits helper",
   "surfaces": ["platform-api"],
   "capabilities": ["agents"],
@@ -26,7 +26,7 @@
   ],
   "demoQueries": [
     {
-      "query": "Publish a Benefits Helper, revise how it cites policy dates, and verify that deleting the demo agent makes its ID return 404.",
+      "query": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo.",
       "expectedBehavior": "The CLI prints the complete create payload and follows POST 201 → GET 200 → PATCH 200 → GET 200 → DELETE 204 → GET 404. The second GET shows the added effective-date instruction and unchanged capabilities. Cleanup verification requires the agent-not-found problem for the same ID."
     }
   ],
@@ -34,7 +34,7 @@
     {
       "repoPath": "recipes/manage-benefits-helper",
       "language": "typescript",
-      "description": "Publish a Benefits Helper, revise how it cites policy dates, and verify that deleting the demo agent makes its ID return 404."
+      "description": "Publish a Benefits Helper with tools, a citation skill, and a policy-checking subagent. Update its instructions without replacing its capabilities, then delete the demo."
     }
   ],
   "steps": [
@@ -74,8 +74,8 @@
     },
     {
       "kind": "verify-live",
-      "title": "Verify one disposable run",
-      "description": "The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. The first GET checks the submitted definition, including tools, skill, subagent, search, and chat trigger. PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET verifies the edit and checks every other definition field against the first read. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.",
+      "title": "Publish and edit a Benefits Helper",
+      "description": "Publish the Builder definition, then use the returned ID to read it back. The CLI shows Ask User Questions, Expert Search, the policy-citation skill, Policy Checker, Glean Search, and the chat trigger. PATCH adds one instruction: “Start each answer with the policy’s effective date, if stated.” Read the agent again to see the new sentence alongside the same capabilities. Finally, delete the demo and see `404 Agent not found` for its ID.",
       "command": "npm start -- --email \"<work-email>\" --yes"
     },
     {
@@ -171,8 +171,8 @@
         "language": "typescript"
       },
       {
-        "title": "Publish, update, and verify deletion",
-        "description": "The CLI prints the full publish payload before calling `POST /api/agents`. The `201 Created` response supplies the ID for all later calls. The first GET checks the submitted definition, including tools, skill, subagent, search, and chat trigger. PATCH adds just one instruction: “Start each answer with the policy’s effective date, if stated.” A fresh GET verifies the edit and checks every other definition field against the first read. Cleanup prints the full DELETE path and `204 No Content`, then GET on the same path and `404 Agent not found`.",
+        "title": "Add an instruction without replacing the capabilities",
+        "description": "Publish the Builder definition, then use the returned ID to read it back. The CLI shows Ask User Questions, Expert Search, the policy-citation skill, Policy Checker, Glean Search, and the chat trigger. PATCH adds one instruction: “Start each answer with the policy’s effective date, if stated.” Read the agent again to see the new sentence alongside the same capabilities. Finally, delete the demo and see `404 Agent not found` for its ID.",
         "source": "src/workflow.ts",
         "language": "typescript"
       }
