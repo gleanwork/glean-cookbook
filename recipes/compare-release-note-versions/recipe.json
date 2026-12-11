@@ -1,0 +1,179 @@
+{
+  "id": "compare-release-note-versions",
+  "title": "Draft, publish, and version a release-note writer",
+  "description": "Draft and publish Release-Note Writer, save two named versions, then delete the older snapshot without changing the published instructions.",
+  "sidebarLabel": "Compare release-note versions",
+  "surfaces": ["platform-api"],
+  "capabilities": ["agents"],
+  "status": "quickstart",
+  "visibility": "preview",
+  "category": "agent",
+  "level": "Beginner",
+  "levels": {
+    "minimal": true,
+    "wow": false
+  },
+  "timeEstimate": "~10 min",
+  "icon": "agent",
+  "requiredScopes": ["agents:read", "agents:write"],
+  "authMethod": ["client-api-oauth-or-token"],
+  "buildMethod": "scaffold",
+  "languages": ["typescript"],
+  "prerequisites": [
+    "Node.js 22.12.0 or newer",
+    "A Glean test instance with Code Search and User Memory Tool available, and permission to create, edit, publish, and delete your own test agents."
+  ],
+  "demoQueries": [
+    {
+      "query": "How can I try a release-note instruction change without publishing it?",
+      "expectedBehavior": "The writer is created and edited as a draft, then published. The CLI lists Component summaries with impact before Component summaries, reads the newer instructions, deletes the older version, and confirms only the newer snapshot remains. A final read returns the published baseline instructions."
+    }
+  ],
+  "codeAssets": [
+    {
+      "repoPath": "recipes/compare-release-note-versions",
+      "language": "typescript",
+      "description": "Draft and publish Release-Note Writer, save two named versions, then delete the older snapshot without changing the published instructions."
+    }
+  ],
+  "steps": [
+    {
+      "kind": "scaffold",
+      "title": "Copy the example",
+      "description": "Copy the self-contained CLI and its tests.",
+      "command": "npx -y tiged@2.12.8 gleanwork/glean-cookbook/recipes/compare-release-note-versions compare-release-note-versions"
+    },
+    {
+      "kind": "install",
+      "title": "Install the pinned dependencies",
+      "description": "Enter the copied directory once. Run the remaining commands there.",
+      "command": "cd compare-release-note-versions && npm ci"
+    },
+    {
+      "kind": "manual",
+      "title": "Run the offline tests",
+      "description": "Exercise the workflow with mocked HTTP responses. These tests do not access a tenant.",
+      "command": "npm test"
+    },
+    {
+      "kind": "configure",
+      "title": "Choose a test instance",
+      "description": "Use a trusted sandbox where you can publish a new writer. For non-interactive access, set GLEAN_SERVER_URL to the backend HTTPS origin and GLEAN_API_TOKEN to a user-scoped token with agents:read and agents:write. With both variables set, skip sign-in and omit --email and its value from the commands below."
+    },
+    {
+      "kind": "authenticate",
+      "title": "Sign in to Glean",
+      "description": "Authorize agents:read and agents:write with your work email. If discovery selects the wrong instance, use --server-url with your backend HTTPS origin instead of --email for login and subsequent commands.",
+      "command": "npm run login -- --email \"<work-email>\""
+    },
+    {
+      "kind": "verify-live",
+      "title": "Try drafts and versions on a disposable writer",
+      "description": "Publish a draft that groups changes by component and cites each PR. Save two snapshots, adding a user-impact sentence only to the second. The CLI prints the saved instructions and the still-published baseline so you can see the difference. It deletes the older snapshot, then --cleanup-agent removes this test writer. If creation times out, inspect Builder before trying again.",
+      "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent"
+    },
+    {
+      "kind": "run",
+      "title": "Keep a published writer and its newer snapshot",
+      "description": "Run without pauses to publish a fresh writer, delete the older snapshot, and retain the writer and Component summaries with impact. To remove them later, delete only the returned agent ID in your sandbox.",
+      "command": "npm start -- --email \"<work-email>\" --yes"
+    },
+    {
+      "kind": "manual",
+      "title": "Optional: inspect in your own terminal",
+      "description": "Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh writer. Inspect the edited draft at the first prompt and both snapshots at the second, then press Enter to finish."
+    }
+  ],
+  "execution": {
+    "type": "cli",
+    "questions": [
+      {
+        "id": "work-email",
+        "prompt": "What is your work email address?"
+      }
+    ],
+    "auth": [
+      {
+        "kind": "oauth-with-token-fallback",
+        "scopes": ["agents:read", "agents:write"],
+        "setupCommand": "npm run login -- --email \"<work-email>\"",
+        "credentialVariable": "GLEAN_API_TOKEN"
+      }
+    ],
+    "verification": {
+      "kind": "automated",
+      "command": "npm start -- --email \"<work-email>\" --yes --cleanup-agent",
+      "expectedDuration": "about 1 minute after sign-in",
+      "startsOwnServer": false
+    },
+    "run": {
+      "command": "npm start -- --email \"<work-email>\" --yes",
+      "userBrowser": false
+    }
+  },
+  "architecture": [
+    {
+      "label": "Draft → published",
+      "caption": "edit instructions, then publish the baseline",
+      "icon": "terminal"
+    },
+    {
+      "label": "Saved versions",
+      "caption": "save two full definitions; inspect the newer one",
+      "icon": "agent"
+    },
+    {
+      "label": "Published writer",
+      "caption": "delete the older snapshot; verify the live instructions",
+      "icon": "agent"
+    }
+  ],
+  "aiPrompt": "Scaffold this recipe and run its offline tests. Ask for the target sandbox and authentication method. Explain the writes before running a live command: create and edit a new draft, publish the component-summary baseline, save both versions, read Component summaries with impact, delete only the returned ID for Component summaries, and verify the live instructions. The verification command also deletes this run’s agent; the run command retains it. Use --inspect only in a user terminal. Never target a writer by name or reuse an existing ID.",
+  "llmContext": "Use the pinned Glean auth provider and SDK. Use authenticated Platform REST for the draft flag and saved-version endpoints not exposed by the pinned SDK. Each version POST takes a complete agent definition and display_name. Follow returned IDs and cursors. Do not publish or restore the impact instructions.",
+  "goDependency": false,
+  "hidden": false,
+  "tags": ["agents", "platform-api", "versions"],
+  "content": {
+    "problem": "You want release notes to explain what changed for the user, but the live writer should keep grouping changes by component and citing each PR. Save the impact instruction as a version you can inspect without publishing it.",
+    "takeItFurther": [
+      "Inspect the remaining snapshot beside the published instructions in Builder. Use the agent ID from this run; separate runs can have the same display name."
+    ],
+    "guardrails": [
+      {
+        "title": "Use the ID returned by create",
+        "rule": "The CLI never accepts an existing agent ID or searches by name. If the create response is lost, check Builder before retrying. Do not rerun writes automatically."
+      },
+      {
+        "title": "Send complete snapshots",
+        "rule": "A version is not a patch. Include the tools, skill, search configuration, trigger, and instructions each time. Only the second snapshot adds the user-impact sentence."
+      },
+      {
+        "title": "Choose what to delete",
+        "rule": "The walkthrough deletes only the older returned version ID. Only the explicit --cleanup-agent option also deletes the newly created agent and its remaining version."
+      }
+    ],
+    "limitations": [
+      {
+        "title": "Definitions, not generated notes",
+        "description": "The CLI does not invoke the writer, fetch merged PRs, or publish release notes. The tool configuration mirrors the Builder example; review tool permissions before adapting it outside a sandbox."
+      }
+    ]
+  },
+  "codeWalkthrough": {
+    "intro": "The published baseline groups changes by component and cites the PR number. The newer saved version adds a user-impact sentence, without changing what is live.",
+    "examples": [
+      {
+        "title": "Build two complete version bodies",
+        "description": "Start from the same writer definition, including Code Search, User Memory Tool, the release-note-editor skill, Glean Search, and a chat trigger. Change only the instructions.",
+        "source": "src/definition.ts",
+        "language": "typescript"
+      },
+      {
+        "title": "Publish once and compare the saved version",
+        "description": "Edit the draft and publish the component-summary instructions. Save two named snapshots, then read the newer one by its returned ID to see the extra user-impact sentence. Delete the older snapshot and read the live writer: it still uses the component-summary instructions.",
+        "source": "src/workflow.ts",
+        "language": "typescript"
+      }
+    ]
+  }
+}
