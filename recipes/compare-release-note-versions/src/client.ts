@@ -59,11 +59,13 @@ export async function createGleanClient(target: GleanClientTarget) {
   ): Promise<unknown> {
     if (segments.some((s) => !s || s === '.' || s === '..'))
       throw new Error('Invalid API path segment.');
+
     const url = new URL(
       ['/api/agents', ...segments.map(encodeURIComponent)].join('/'),
       server.origin,
     );
     if (cursor) url.searchParams.set('cursor', cursor);
+
     const token =
       typeof options.apiToken === 'string'
         ? options.apiToken
@@ -79,6 +81,7 @@ export async function createGleanClient(target: GleanClientTarget) {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+
     const expected = { POST: 201, PATCH: 200, GET: 200, DELETE: 204 }[method];
     if (response.status !== expected)
       throw new Error(
@@ -93,5 +96,6 @@ export async function createGleanClient(target: GleanClientTarget) {
       );
     if (expected !== 204) return (await response.json()) as unknown;
   }
+
   return { sdk: new Glean(options), request };
 }

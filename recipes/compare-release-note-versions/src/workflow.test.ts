@@ -15,19 +15,26 @@ const base = '/api/agents';
 const id = 'returned-writer';
 const writer = `${base}/${id}`;
 const versions = `${writer}/versions`;
+
 const older = { display_name: 'Component summaries', version_id: 'v-765' };
 const newer = {
   display_name: 'Component summaries with impact',
   version_id: 'v-42',
 };
+
 const server = setupServer();
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+
 afterEach(() => {
   server.resetHandlers();
   vi.unstubAllEnvs();
 });
+
 afterAll(() => server.close());
+
 const noop = () => Promise.resolve();
+
 const envelope = (instructions: string, draft = false) => ({
   request_id: 'fixture',
   agent: {
@@ -38,7 +45,9 @@ const envelope = (instructions: string, draft = false) => ({
     ...(draft ? { is_draft: true } : {}),
   },
 });
+
 const rows = (...results: (typeof older)[]) => ({ results, has_more: false });
+
 interface Exchange {
   method: string;
   path: string;
@@ -46,6 +55,7 @@ interface Exchange {
   response?: unknown;
   status?: number;
 }
+
 function script(): Exchange[] {
   return [
     {
@@ -92,6 +102,7 @@ function script(): Exchange[] {
     { method: 'GET', path: writer, response: envelope(baseline.instructions) },
   ];
 }
+
 async function fixture(exchanges: Exchange[], cleanup = false) {
   const received: unknown[] = [];
   server.use(
@@ -130,6 +141,7 @@ async function fixture(exchanges: Exchange[], cleanup = false) {
     },
   };
 }
+
 test('the authored agent command runs without terminal input and retains the writer', async () => {
   const recipe = JSON.parse(
     await readFile(new URL('../recipe.json', import.meta.url), 'utf8'),
@@ -182,11 +194,13 @@ test('the authored agent command runs without terminal input and retains the wri
     await new Promise<void>((resolve) => socket.close(() => resolve()));
   }
 }, 15000);
+
 test('follows all ten calls, using returned opaque IDs and leaving the live writer intact', async () => {
   const f = await fixture(script());
   await f.outcome;
   f.check();
 });
+
 test('follows an opaque cursor and cleans up the created writer only when opted in', async () => {
   const steps = script();
   steps.splice(
@@ -212,6 +226,7 @@ test('follows an opaque cursor and cleans up the created writer only when opted 
   await f.outcome;
   f.check();
 });
+
 test.each([
   ['uncertain create', 0, {}, 503],
   ['already published on create', 0, envelope(starter.instructions), 201],

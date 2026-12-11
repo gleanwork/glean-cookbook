@@ -16,6 +16,7 @@ export async function run(
   log(
     'Creating a new Release-Note Writer. If the create response is lost, inspect Builder before retrying.',
   );
+
   const { agent: created } = writerResponse.parse(
     await client.request('POST', [], { ...starter, draft: true }),
   );
@@ -24,8 +25,10 @@ export async function run(
   log(
     `Created ${created.name} (${id}). Use this ID, not the name, to find this run.`,
   );
+
   try {
     requireWriterState(created, id, starter.instructions, true);
+
     const edit = writerResponse.parse(
       await client.request('PATCH', [id], {
         instructions: baseline.instructions,
@@ -50,12 +53,14 @@ export async function run(
       const saved = readSnapshot(response, display_name, agent.instructions);
       return { display_name: saved.display_name, version_id: saved.version_id };
     };
+
     const older = await save('Component summaries', baseline);
     const newer = await save('Component summaries with impact', candidate);
     if (older.version_id === newer.version_id)
       throw new Error(
         'Both snapshots returned the same ID; cannot identify an older version to delete.',
       );
+
     const listed = await listVersions(client, versions, [newer, older]);
     log(
       `Saved versions (newest first): ${listed.map((v) => `${v.display_name} (${v.version_id})`).join(', ')}`,
@@ -83,6 +88,7 @@ export async function run(
     log(
       `Remaining snapshot: ${remaining.map((v) => v.display_name).join(', ')}`,
     );
+
     const { agent: live } = await client.sdk.agents.get(id);
     if (
       live.agent_id !== id ||

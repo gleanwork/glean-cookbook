@@ -14,18 +14,21 @@ async function main() {
       help: { type: 'boolean' },
     },
   });
+
   if (values.help) {
     console.log(
       'npm start -- [--email <work-email> | --server-url <origin>] --yes [--inspect] [--cleanup-agent]',
     );
     return;
   }
+
   if (!values.yes)
     throw new Error(
       'Pass --yes to create and publish a new writer, save two versions, and delete the older snapshot. Add --cleanup-agent only to also delete the new writer.',
     );
   if (values.inspect && !process.stdin.isTTY)
     throw new Error('--inspect requires an interactive terminal.');
+
   const client = await createGleanClient({
     email: values.email,
     serverUrl: values['server-url'],
@@ -33,6 +36,7 @@ async function main() {
   const terminal = values.inspect
     ? createInterface({ input: process.stdin, output: process.stdout })
     : undefined;
+
   try {
     await run(
       client,
@@ -47,6 +51,7 @@ async function main() {
     terminal?.close();
   }
 }
+
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : 'Recipe failed.');
   process.exitCode = 1;
