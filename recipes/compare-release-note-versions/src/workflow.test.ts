@@ -1,3 +1,8 @@
+import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { promisify } from 'node:util';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { beforeAll, afterAll, afterEach, expect, test, vi } from 'vitest';
@@ -125,6 +130,52 @@ async function fixture(exchanges: Exchange[], cleanup = false) {
     },
   };
 }
+test('the authored agent command runs without terminal input and retains the writer', async () => {
+  const recipe = JSON.parse(
+    await readFile(new URL('../recipe.json', import.meta.url), 'utf8'),
+  ) as { execution: { run: { command: string } } };
+  // Use the documented env-based sandbox selection rather than tenant discovery.
+  const [npm, ...args] = recipe.execution.run.command
+    .replace(' --email "<work-email>"', '')
+    .split(' ');
+  expect(npm).toBe('npm');
+  const steps = script();
+  const received: string[] = [];
+  const socket = createServer((req, res) => {
+    const step = steps[received.length];
+    received.push(`${req.method} ${req.url}`);
+    req.resume();
+    if (!step || req.method !== step.method || req.url !== step.path) {
+      res.writeHead(400).end();
+      return;
+    }
+    res
+      .writeHead(step.status ?? 200, { 'Content-Type': 'application/json' })
+      .end(JSON.stringify(step.response));
+  });
+  socket.listen(0, '127.0.0.1');
+  await once(socket, 'listening');
+  const address = socket.address();
+  if (!address || typeof address === 'string')
+    throw Error('Expected TCP address');
+  try {
+    const { stdout } = await promisify(execFile)('npm', args, {
+      timeout: 10000,
+      env: {
+        ...process.env,
+        GLEAN_API_TOKEN: 'fixture-only',
+        GLEAN_SERVER_URL: `http://127.0.0.1:${address.port}`,
+      },
+    });
+    expect(stdout).toContain('Live instructions are unchanged');
+    expect(received).toEqual(
+      steps.map((step) => `${step.method} ${step.path}`),
+    );
+  } finally {
+    socket.closeAllConnections();
+    await new Promise<void>((resolve) => socket.close(() => resolve()));
+  }
+}, 15000);
 test('follows all ten calls, using returned opaque IDs and leaving the live writer intact', async () => {
   const f = await fixture(script());
   await f.outcome;

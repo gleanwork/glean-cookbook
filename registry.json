@@ -738,9 +738,14 @@
       },
       {
         "kind": "run",
-        "title": "Inspect a draft and both snapshots in Builder",
-        "description": "Start a fresh run. Use the printed agent ID to find it in Builder. At the first pause, inspect the edited draft; at the second, inspect the two saved versions. Press Enter to delete only the older snapshot. This run keeps the published writer and Component summaries with impact. To remove them later, delete only the printed agent ID in your sandbox.",
-        "command": "npm start -- --email \"<work-email>\" --yes --inspect"
+        "title": "Keep a published writer and its newer snapshot",
+        "description": "Run without pauses to publish a fresh writer, delete the older snapshot, and retain the writer and Component summaries with impact. To remove them later, delete only the returned agent ID in your sandbox.",
+        "command": "npm start -- --email \"<work-email>\" --yes"
+      },
+      {
+        "kind": "manual",
+        "title": "Optional: inspect in your own terminal",
+        "description": "Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh writer. Inspect the edited draft at the first prompt and both snapshots at the second, then press Enter to finish."
       }
     ],
     "execution": {
@@ -763,7 +768,7 @@
         "startsOwnServer": false
       },
       "run": {
-        "command": "npm start -- --email \"<work-email>\" --yes --inspect",
+        "command": "npm start -- --email \"<work-email>\" --yes",
         "userBrowser": false
       }
     },
@@ -784,7 +789,7 @@
         "icon": "agent"
       }
     ],
-    "aiPrompt": "Scaffold this recipe and run its offline tests. Ask for the target sandbox and authentication method. Explain the writes before running a live command: create and edit a new draft, publish the component-summary baseline, save both versions, read Component summaries with impact, delete only the returned ID for Component summaries, and verify the live instructions. The verification command also deletes this run’s agent; the interactive walkthrough retains it. Never target a writer by name or reuse an existing ID.",
+    "aiPrompt": "Scaffold this recipe and run its offline tests. Ask for the target sandbox and authentication method. Explain the writes before running a live command: create and edit a new draft, publish the component-summary baseline, save both versions, read Component summaries with impact, delete only the returned ID for Component summaries, and verify the live instructions. The verification command also deletes this run’s agent; the run command retains it. Use --inspect only in a user terminal. Never target a writer by name or reuse an existing ID.",
     "llmContext": "Use the pinned Glean auth provider and SDK. Use authenticated Platform REST for the draft flag and saved-version endpoints not exposed by the pinned SDK. Each version POST takes a complete agent definition and display_name. Follow returned IDs and cursors. Do not publish or restore the impact instructions.",
     "goDependency": false,
     "hidden": false,

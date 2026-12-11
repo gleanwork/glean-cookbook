@@ -55,13 +55,17 @@ You want release notes to explain what changed for the user, but the live writer
    npm start -- --email "<work-email>" --yes --cleanup-agent
    ```
 
-7. **Inspect a draft and both snapshots in Builder**
+7. **Keep a published writer and its newer snapshot**
 
-   Start a fresh run. Use the printed agent ID to find it in Builder. At the first pause, inspect the edited draft; at the second, inspect the two saved versions. Press Enter to delete only the older snapshot. This run keeps the published writer and Component summaries with impact. To remove them later, delete only the printed agent ID in your sandbox.
+   Run without pauses to publish a fresh writer, delete the older snapshot, and retain the writer and Component summaries with impact. To remove them later, delete only the returned agent ID in your sandbox.
 
    ```bash
-   npm start -- --email "<work-email>" --yes --inspect
+   npm start -- --email "<work-email>" --yes
    ```
+
+8. **Optional: inspect in your own terminal**
+
+   Optional Builder inspection (your terminal only): append `--inspect` to the run command to start a fresh writer. Inspect the edited draft at the first prompt and both snapshots at the second, then press Enter to finish.
 
 ## What to look for
 
