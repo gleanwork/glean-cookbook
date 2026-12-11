@@ -4,11 +4,13 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { beforeAll, afterAll, afterEach, expect, test, vi } from 'vitest';
 import { createGleanClient } from './client.js';
+
 const origin = 'https://sandbox.example.com',
   base = origin + '/api/agents',
   id = 'new-agent-id';
 const server = setupServer();
 const optInRequests: string[] = [];
+
 beforeAll(() => {
   server.events.on('request:start', ({ request }) => {
     if (request.headers.has('X-Glean-Include-Experimental'))
@@ -16,13 +18,17 @@ beforeAll(() => {
   });
   server.listen({ onUnhandledRequest: 'error' });
 });
+
 afterEach(() => {
   server.resetHandlers();
   vi.unstubAllEnvs();
   expect(optInRequests.splice(0)).toEqual([]);
 });
+
 afterAll(() => server.close());
+
 const noop = () => Promise.resolve();
+
 const client = () => {
   vi.stubEnv('GLEAN_API_TOKEN', 'fixture-only');
   return createGleanClient({ serverUrl: origin });
@@ -36,35 +42,31 @@ function fixture(
     | 'create-fails'
     | 'delete-fails' = 'ok',
   readback?: (agent: Record<string, unknown>, patched: boolean) => void,
+  returnedId = id,
 ) {
-  let name = '',
-    instructions = definition.instructions,
-    deleted = false;
+  let instructions = definition.instructions;
+  let deleted = false;
   const calls: string[] = [];
   const response = () => ({
     request_id: 'fixture',
     agent: {
       ...definition,
-      name,
       instructions,
       capabilities: {},
-      agent_id: id,
+      agent_id: returnedId,
     },
   });
+
   server.use(
     http.post(base, async ({ request }) => {
       calls.push('POST');
       const body = (await request.json()) as typeof definition;
-      expect(body).toEqual({
-        ...definition,
-        name: expect.stringMatching(/^Benefits Helper /) as string,
-      });
-      name = body.name;
+      expect(body).toEqual(definition);
       return mode === 'create-fails'
         ? new HttpResponse(null, { status: 503 })
         : HttpResponse.json(response(), { status: 201 });
     }),
-    http.get(base + '/' + id, () => {
+    http.get(base + '/' + returnedId, () => {
       calls.push('GET');
       if (!deleted) {
         const body = structuredClone(response());
@@ -86,7 +88,7 @@ function fixture(
         },
       );
     }),
-    http.patch(base + '/' + id, async ({ request }) => {
+    http.patch(base + '/' + returnedId, async ({ request }) => {
       calls.push('PATCH');
       const body = (await request.json()) as { instructions: string };
       expect(body).toEqual({
@@ -95,7 +97,7 @@ function fixture(
       if (mode !== 'wrong-update') instructions = body.instructions;
       return HttpResponse.json(response());
     }),
-    http.delete(base + '/' + id, () => {
+    http.delete(base + '/' + returnedId, () => {
       calls.push('DELETE');
       deleted = true;
       return new HttpResponse(null, {
@@ -103,8 +105,10 @@ function fixture(
       });
     }),
   );
+
   return calls;
 }
+
 test('publishes the export-derived definition, patches one field, then proves deletion', async () => {
   const calls = fixture(),
     pause = vi.fn(noop),
@@ -141,21 +145,46 @@ test('publishes the export-derived definition, patches one field, then proves de
   const publish = messages.find((text) =>
     text.startsWith('POST /api/agents\n'),
   )!;
-  expect(JSON.parse(publish.slice(publish.indexOf('\n') + 1))).toEqual({
-    ...definition,
-    name: expect.stringMatching(/^Benefits Helper /) as string,
-  });
+  expect(JSON.parse(publish.slice(publish.indexOf('\n') + 1))).toEqual(
+    definition,
+  );
   expect(
     messages.some(
       (text) => text.startsWith('201 Created:') && text.includes(id),
     ),
   ).toBe(true);
 });
+
+test('overlapping runs use the same display name but change only their own IDs', async () => {
+  expect(definition.name).toBe('Benefits Helper');
+  const api = await client();
+  const first = fixture('ok', undefined, 'returned-first');
+  const expected = ['POST', 'GET', 'PATCH', 'GET', 'DELETE', 'GET'];
+
+  const inspectFirst = vi.fn(noop).mockImplementationOnce(async () => {
+    const second = fixture('ok', undefined, 'returned-second');
+    const inspectSecond = vi.fn<(message: string) => Promise<void>>(noop);
+
+    await run(api, vi.fn(), inspectSecond);
+
+    expect(inspectSecond.mock.calls[0]?.[0]).toContain(
+      'Benefits Helper (returned-second)',
+    );
+    expect(second).toEqual(expected);
+    expect(first).toEqual(['POST', 'GET']);
+  });
+
+  await run(api, vi.fn(), inspectFirst);
+
+  expect(first).toEqual(expected);
+});
+
 test('cleans up after an incorrect PATCH readback', async () => {
   const calls = fixture('wrong-update');
   await expect(run(await client(), vi.fn(), noop)).rejects.toThrow();
   expect(calls.at(-1)).toBe('DELETE');
 });
+
 test.each(['tools', 'skills', 'subagents', 'glean_search_config', 'trigger'])(
   'rejects a missing %s on the first read, before PATCH',
   async (field) => {
@@ -166,6 +195,7 @@ test.each(['tools', 'skills', 'subagents', 'glean_search_config', 'trigger'])(
     expect(calls).toEqual(['POST', 'GET', 'DELETE']);
   },
 );
+
 test.each([
   [
     'tools',
@@ -194,6 +224,7 @@ test.each([
     expect(calls).toEqual(['POST', 'GET', 'DELETE']);
   },
 );
+
 test('rejects an empty capabilities readback even if both reads would match', async () => {
   const calls = fixture('ok', (agent) =>
     Object.assign(agent, { tools: [], skills: [], subagents: [] }),
@@ -203,6 +234,7 @@ test('rejects an empty capabilities readback even if both reads would match', as
   );
   expect(calls).toEqual(['POST', 'GET', 'DELETE']);
 });
+
 test.each([
   'glean_search_config',
   'trigger',
@@ -225,6 +257,7 @@ test.each([
   );
   expect(calls).toEqual(['POST', 'GET', 'PATCH', 'GET', 'DELETE']);
 });
+
 test('rejects restricted search when the create payload requested all sources', async () => {
   const calls = fixture('ok', (agent) => {
     agent.glean_search_config = { datasource_instances: ['limited'] };
@@ -234,6 +267,7 @@ test('rejects restricted search when the create payload requested all sources', 
   );
   expect(calls).toEqual(['POST', 'GET', 'DELETE']);
 });
+
 test('accepts a server-assigned subagent ID and a changing update timestamp', async () => {
   fixture('ok', (agent, patched) => {
     agent.glean_search_config = { urls: [], datasource_instances: [] };
@@ -246,15 +280,18 @@ test('accepts a server-assigned subagent ID and a changing update timestamp', as
   });
   await run(await client(), vi.fn(), noop);
 });
+
 test('does not interpret an unrelated 404 as deletion proof', async () => {
   fixture('wrong-404');
   await expect(run(await client(), vi.fn(), noop)).rejects.toThrow();
 });
+
 test('never guesses a target or retries an uncertain create', async () => {
   const calls = fixture('create-fails');
   await expect(run(await client(), vi.fn(), noop)).rejects.toThrow();
   expect(calls).toEqual(['POST']);
 });
+
 test('reports the remaining ID if cleanup fails', async () => {
   fixture('delete-fails');
   await expect(run(await client(), vi.fn(), noop)).rejects.toThrow(id);

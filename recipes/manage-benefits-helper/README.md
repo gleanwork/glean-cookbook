@@ -4,7 +4,7 @@ Publish a Benefits Helper with tools, a citation skill, and a policy-checking su
 
 Benefits Helper answers benefits questions and links to the policy behind each answer. It can ask which region applies, cite the source, and have Policy Checker review the answer. In this walkthrough you publish that definition, make one change in code, check it in Agent Builder, and delete the demo agent.
 
-Each live run creates and deletes a uniquely named agent. Use a test instance. The offline tests need no credentials.
+Each live run creates a new Benefits Helper and deletes only the agent ID returned by that run. Use a test instance. The offline tests need no credentials.
 
 ## Prerequisites
 
@@ -46,7 +46,7 @@ Each live run creates and deletes a uniquely named agent. Use a test instance. T
    ```
 
 6. **Read the publish payload**
-   Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. The CLI adds a unique suffix to the name so each run is a separate demo copy.
+   Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. Each run creates a new agent named Benefits Helper. Use the ID printed by the CLI to find that run in Builder.
 
 7. **Publish and edit a Benefits Helper**
    Publish the Builder definition, then use the returned ID to read it back. The CLI shows Ask User Questions, Expert Search, the policy-citation skill, Policy Checker, Glean Search, and the chat trigger. PATCH adds one instruction: “Start each answer with the policy’s effective date, if stated.” Read the agent again to see the new sentence alongside the same capabilities. Finally, delete the demo and see `404 Agent not found` for its ID.

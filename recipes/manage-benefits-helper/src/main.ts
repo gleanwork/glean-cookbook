@@ -13,18 +13,21 @@ async function main() {
       help: { type: 'boolean' },
     },
   });
+
   if (values.help) {
     console.log(
       'npm start -- [--email <work-email> | --server-url <origin>] --yes [--inspect]',
     );
     return;
   }
+
   if (!values.yes)
     throw new Error(
       'Pass --yes to publish and delete a new disposable agent. No existing agent is targeted.',
     );
   if (values.inspect && !process.stdin.isTTY)
     throw new Error('--inspect requires an interactive terminal.');
+
   const client = await createGleanClient({
     email: values.email,
     serverUrl: values['server-url'],
@@ -32,21 +35,27 @@ async function main() {
   const terminal = values.inspect
     ? createInterface({ input: process.stdin, output: process.stdout })
     : undefined;
+
   // Let in-flight writes finish so cleanup has the returned ID.
   const stop = new AbortController();
+
   const interrupt = () => {
     process.exitCode = 130;
     stop.abort(new Error('Interrupted.'));
   };
+
   const terminate = () => {
     process.exitCode = 143;
     stop.abort(new Error('Terminated.'));
   };
+
   const closed = () => stop.abort(new Error('Inspection input closed.'));
+
   process.on('SIGINT', interrupt);
   process.on('SIGTERM', terminate);
   terminal?.on('SIGINT', interrupt);
   terminal?.on('close', closed);
+
   try {
     await run(
       client,
@@ -68,6 +77,7 @@ async function main() {
     terminal?.close();
   }
 }
+
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : 'Recipe failed.');
   process.exitCode ||= 1;

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { Glean } from '@gleanwork/api-client';
 import type { PlatformAgent } from '@gleanwork/api-client/models/components';
 import { PlatformProblemDetailError } from '@gleanwork/api-client/models/errors';
@@ -15,43 +14,50 @@ export async function run(
   signal?: AbortSignal,
 ) {
   signal?.throwIfAborted();
-  const name = `Benefits Helper ${randomUUID().slice(0, 8)}`;
-  const publish = { ...definition, name };
+
+  const { name } = definition;
   log(
     `Creating ${name}. If the response is lost, inspect Builder before trying again.`,
   );
-  log(`POST /api/agents\n${JSON.stringify(publish, null, 2)}`);
-  const { agent } = await client.agents.create(publish);
+  log(`POST /api/agents\n${JSON.stringify(definition, null, 2)}`);
+
+  const { agent } = await client.agents.create(definition);
   const id = agent.agent_id;
   if (!id || agent.name !== name)
     throw new Error(
       'Unexpected create response; inspect Builder before retrying.',
     );
+
   const path = `/api/agents/${encodeURIComponent(id)}`;
   log(`201 Created: ${name} (${id})`);
   log(
     `If cleanup is interrupted, open Builder and delete only the demo with ID ${id}.`,
   );
+
   try {
     signal?.throwIfAborted();
     const { agent: before } = await client.agents.get(id);
-    verifyPublished(before, publish, id);
+    verifyPublished(before, definition, id);
     log(
       `GET ${path} → 200 OK\nInstructions: ${before.instructions}\n${showCapabilities(before)}`,
     );
     await pause(
-      `Open ${name} in Builder and compare Instructions and Capabilities.`,
+      `Open ${name} (${id}) in Builder and compare Instructions and Capabilities.`,
     );
 
     signal?.throwIfAborted();
-    const patch = { instructions: `${publish.instructions} ${effectiveDate}` };
+    const patch = {
+      instructions: `${definition.instructions} ${effectiveDate}`,
+    };
     await client.agents.update(patch, id);
     log(`PATCH ${path} → 200 OK\n${JSON.stringify(patch, null, 2)}`);
+
     const { agent: after } = await client.agents.get(id);
     verifyEdit(before, after, patch.instructions);
     log(
       `GET ${path} → 200 OK\nUpdated instructions: ${after.instructions}\n${showCapabilities(after)}`,
     );
+
     signal?.throwIfAborted();
     await pause('Refresh Builder and check the new sentence before deletion.');
   } finally {
@@ -65,6 +71,7 @@ export async function run(
       );
     }
   }
+
   try {
     await client.agents.get(id);
   } catch (error) {
@@ -75,9 +82,11 @@ export async function run(
       error.detail.toLowerCase() === 'agent not found'
     ))
       throw error;
+
     log(`GET ${path} → 404 Agent not found. Cleanup verified.`);
     return;
   }
+
   throw new Error(`Agent ${id} is still readable after deletion.`);
 }
 

@@ -70,7 +70,7 @@
     {
       "kind": "manual",
       "title": "Read the publish payload",
-      "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. The CLI adds a unique suffix to the name so each run is a separate demo copy."
+      "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. Each run creates a new agent named Benefits Helper. Use the ID printed by the CLI to find that run in Builder."
     },
     {
       "kind": "verify-live",
@@ -134,8 +134,8 @@
       "icon": "agent"
     }
   ],
-  "aiPrompt": "Scaffold Manage a Benefits Helper agent. Ask for the work email and run the offline tests. Use the official OAuth CLI with agents:read and agents:write or a user-scoped token. Explain that the live command publishes and deletes a disposable agent before running it. The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem. Every run publishes a new, uniquely named demo agent and deletes only the ID returned by that create call. Do not retry an uncertain create blindly; check Builder first. No command accepts an existing agent ID.",
-  "llmContext": "Use the supplied definition from Agent Builder. Only change the name to distinguish runs. Update just instructions, compare the GET before and after the patch, and confirm the final 404 refers to the same agent. The video explicitly sets draft: false; the pinned SDK publishes by default. Show the complete payload, all six method/path pairs for this run, and the final DELETE 204 and GET 404 results.",
+  "aiPrompt": "Scaffold Manage a Benefits Helper agent. Ask for the work email and run the offline tests. Use the official OAuth CLI with agents:read and agents:write or a user-scoped token. Explain that the live command publishes and deletes a disposable agent before running it. The first GET returns the original instructions. A PATCH sends only instructions. The next GET returns the new sentence. After DELETE, the same ID returns the agent-not-found problem. Every run publishes a new Benefits Helper and deletes only the ID returned by that create call. If the create response is lost, do not retry blindly or delete an agent by name. No command accepts an existing agent ID.",
+  "llmContext": "Use the supplied definition from Agent Builder. Keep the display name Benefits Helper and distinguish runs by the returned agent ID. Update just instructions, compare the GET before and after the patch, and confirm the final 404 refers to the same agent. The video explicitly sets draft: false; the pinned SDK publishes by default. Show the complete payload, all six method/path pairs for this run, and the final DELETE 204 and GET 404 results.",
   "goDependency": false,
   "hidden": false,
   "tags": ["agents", "platform-api", "crud"],
@@ -147,7 +147,7 @@
     "guardrails": [
       {
         "title": "Isolate each run",
-        "rule": "Every run publishes a new, uniquely named demo agent and deletes only the ID returned by that create call. Do not retry an uncertain create blindly; check Builder first. No command accepts an existing agent ID."
+        "rule": "Every run publishes a new Benefits Helper and deletes only the ID returned by that create call. If the create response is lost, do not retry blindly or delete an agent by name. No command accepts an existing agent ID."
       },
       {
         "title": "Limit the update",
@@ -166,7 +166,7 @@
     "examples": [
       {
         "title": "Read the complete Benefits Helper definition",
-        "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. The CLI adds a unique suffix to the name so each run is a separate demo copy.",
+        "description": "Read the complete Builder-derived definition in `src/definition.ts`: the Ask User Questions and Expert Search tools, the `policy-citation` skill, the Policy Checker subagent, and the chat trigger. The video sends `draft: false` in its REST request. The pinned TypeScript SDK publishes on `agents.create` and has no `draft` field. Each run creates a new agent named Benefits Helper. Use the ID printed by the CLI to find that run in Builder.",
         "source": "src/definition.ts",
         "language": "typescript"
       },

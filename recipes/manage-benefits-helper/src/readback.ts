@@ -39,6 +39,7 @@ export function verifyPublished(
     glean_search_config: searchScope(saved.glean_search_config),
     trigger: saved.trigger && { type: saved.trigger.type },
   };
+
   for (const key of Object.keys(sent) as (keyof Definition)[])
     assert.deepEqual(
       fields[key],
@@ -59,6 +60,7 @@ export function verifyEdit(
     updated_at: undefined,
     updated_by: undefined,
   });
+
   assert.equal(
     after.instructions,
     instructions,
