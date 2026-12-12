@@ -41,11 +41,13 @@ the coding agent must not substitute its isolated browser for your Glean SSO ses
 | Recipe                                                            | Level        | Time              | Build it                                   |
 | ----------------------------------------------------------------- | ------------ | ----------------- | ------------------------------------------ |
 | **Batch retrieve documents**                                      | Intermediate | ~20 min           | `/cookbook:batch-retrieve-documents`       |
+| **Draft, publish, and version a release-note writer**             | Beginner     | ~10 min           | `/cookbook:compare-release-note-versions`  |
 | **Customer 360: an account page built from your own content**     | Intermediate | ~1 hr             | `/cookbook:customer-360`                   |
 | **Trigger a customer meeting prep request**                       | Beginner     | ~20 min           | `/cookbook:customer-meeting-prep-trigger`  |
 | **Embed search & chat in an internal app**                        | Beginner     | ~15 min (minimal) | `/cookbook:embed-search-chat`              |
 | **Approve an agent action from a CLI**                            | Beginner     | ~5 min            | `/cookbook:human-in-the-loop-agent`        |
 | **Import a skill from GitHub**                                    | Intermediate | ~20 min           | `/cookbook:import-skill-from-github`       |
+| **Manage a Benefits Helper agent**                                | Beginner     | ~10 min           | `/cookbook:manage-benefits-helper`         |
 | **Build an IT helpdesk page in Lovable**                          | Beginner     | ~45 min           | `/cookbook:no-code-it-helpdesk-lovable`    |
 | **Build a PTO lookup page in Replit**                             | Beginner     | ~45 min           | `/cookbook:no-code-pto-lookup-replit`      |
 | **Onboarding Hub: a day-one checklist grounded in your own docs** | Intermediate | ~45 min           | `/cookbook:onboarding-hub`                 |
