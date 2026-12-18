@@ -41,6 +41,7 @@
   "surfaces": ["platform-api"],
   "capabilities": ["chat"],
   "status": "quickstart",
+  "visibility": "public",
   "category": "search",
   "level": "Beginner",
   "levels": {
@@ -166,7 +167,7 @@
   "aiPrompt": "Scaffold and run the structured-chat-output quickstart. Ask for the user's work email and a topic in their Glean instance. Run the fixture tests, sign in with @gleanwork/auth through DCR OAuth using chat and models scopes (or GLEAN_API_TOKEN fallback), then run one non-streaming Platform Chat turn with text.format set to JSON_SCHEMA. Call glean.models.list() to pick a model reporting endpoints.chat.structured_output: true (or validate --model against that catalog), then pass that model and a dialect-compliant root object schema with additionalProperties: false to glean.chat.create() with store: false. Read output[].content[].structured_output directly alongside annotations citations. Handle 400 schema/model errors and 422 validation failures at /text/format via PlatformProblemDetailError without exposing credentials. Do not use stream: true with JSON_SCHEMA, do not parse free-text answers by regex, and do not use legacy glean.client.chat.",
   "llmContext": "Use Platform Models (GET /api/models) and Platform Chat (POST /api/chat) through @gleanwork/api-client. Structured output requires model to be set to an ID whose GET /api/models entry reports endpoints.chat.structured_output: true, and is not supported when stream is true. Send text.format with type JSON_SCHEMA, name, schema (root type object, max 64 KB, max 8 levels deep, additionalProperties: false, OpenAPI 3.0 nullable: true), and strict: true. Read the parsed JSON object from output[].content[].structured_output and citations from annotations. Glean returns 400 at /text/format/schema for unsupported schema keywords and 422 at /text/format with no conversation_id when the model answer fails validation. OAuth or user-scoped CHAT + MODELS token remains the permission boundary.",
   "goDependency": false,
-  "hidden": true,
+  "hidden": false,
   "tags": [
     "chat",
     "structured-output",
