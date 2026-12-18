@@ -62,7 +62,7 @@ Pass `--json` to write only the validated JSON object to stdout for piping into 
 
 ## API sequence
 
-- `glean.models.list()` (`GET /api/models`) returns models configured for the caller; `endpoints.chat.structured_output: true` marks models that accept `JSON_SCHEMA`.
+- `glean.models.list()` (`GET /api/models`, currently a beta endpoint) returns models configured for the caller when called with `X-Glean-Include-Experimental: true` via per-request `RequestOptions`; `endpoints.chat.structured_output: true` marks models that accept `JSON_SCHEMA`.
 - `glean.chat.create({ input, model, store: false, text: { format } })` (`POST /api/chat`) runs a non-streaming turn constrained to the supplied JSON Schema.
 - `output[].content[].structured_output` carries the parsed, schema-validated JSON object, and `output[].content[].annotations[]` carries citation sources and snippets.
 

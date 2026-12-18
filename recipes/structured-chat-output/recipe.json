@@ -14,7 +14,7 @@
       },
       {
         "title": "Discover a structured-output model",
-        "description": "Paginate `glean.models.list()` and pick a model whose `endpoints.chat.structured_output` is `true`, or validate an explicit `--model` selection against the catalog.",
+        "description": "Paginate `glean.models.list()` (a beta endpoint, passing `X-Glean-Include-Experimental: true` via per-request `RequestOptions`) and pick a model whose `endpoints.chat.structured_output` is `true`, or validate an explicit `--model` selection against the catalog.",
         "source": "src/models.ts",
         "language": "typescript"
       },
@@ -164,8 +164,8 @@
       "icon": "code"
     }
   ],
-  "aiPrompt": "Scaffold and run the structured-chat-output quickstart. Ask for the user's work email and a topic in their Glean instance. Run the fixture tests, sign in with @gleanwork/auth through DCR OAuth using chat and models scopes (or GLEAN_API_TOKEN fallback), then run one non-streaming Platform Chat turn with text.format set to JSON_SCHEMA. Call glean.models.list() to pick a model reporting endpoints.chat.structured_output: true (or validate --model against that catalog), then pass that model and a dialect-compliant root object schema with additionalProperties: false to glean.chat.create() with store: false. Read output[].content[].structured_output directly alongside annotations citations. Handle 400 schema/model errors and 422 validation failures at /text/format via PlatformProblemDetailError without exposing credentials. Do not use stream: true with JSON_SCHEMA, do not parse free-text answers by regex, and do not use legacy glean.client.chat.",
-  "llmContext": "Use Platform Models (GET /api/models) and Platform Chat (POST /api/chat) through @gleanwork/api-client. Structured output requires model to be set to an ID whose GET /api/models entry reports endpoints.chat.structured_output: true, and is not supported when stream is true. Send text.format with type JSON_SCHEMA, name, schema (root type object, max 64 KB, max 8 levels deep, additionalProperties: false, OpenAPI 3.0 nullable: true), and strict: true. Read the parsed JSON object from output[].content[].structured_output and citations from annotations. Glean returns 400 at /text/format/schema for unsupported schema keywords and 422 at /text/format with no conversation_id when the model answer fails validation. OAuth or user-scoped CHAT + MODELS token remains the permission boundary.",
+  "aiPrompt": "Scaffold and run the structured-chat-output quickstart. Ask for the user's work email and a topic in their Glean instance. Run the fixture tests, sign in with @gleanwork/auth through DCR OAuth using chat and models scopes (or GLEAN_API_TOKEN fallback), then run one non-streaming Platform Chat turn with text.format set to JSON_SCHEMA. Call glean.models.list() (a beta endpoint, sending X-Glean-Include-Experimental: true via per-request RequestOptions) to pick a model reporting endpoints.chat.structured_output: true (or validate --model against that catalog), then pass that model and a dialect-compliant root object schema with additionalProperties: false to glean.chat.create() with store: false. Read output[].content[].structured_output directly alongside annotations citations. Handle 400 schema/model errors and 422 validation failures at /text/format via PlatformProblemDetailError without exposing credentials. Do not use stream: true with JSON_SCHEMA, do not parse free-text answers by regex, and do not use legacy glean.client.chat.",
+  "llmContext": "Use Platform Models (GET /api/models, a beta endpoint that requires X-Glean-Include-Experimental: true via per-request RequestOptions on glean.models.list()) and Platform Chat (POST /api/chat) through @gleanwork/api-client. Structured output requires model to be set to an ID whose GET /api/models entry reports endpoints.chat.structured_output: true, and is not supported when stream is true. Send text.format with type JSON_SCHEMA, name, schema (root type object, max 64 KB, max 8 levels deep, additionalProperties: false, OpenAPI 3.0 nullable: true), and strict: true. Read the parsed JSON object from output[].content[].structured_output and citations from annotations. Glean returns 400 at /text/format/schema for unsupported schema keywords and 422 at /text/format with no conversation_id when the model answer fails validation. OAuth or user-scoped CHAT + MODELS token remains the permission boundary.",
   "goDependency": false,
   "hidden": false,
   "tags": [
@@ -189,7 +189,7 @@
       },
       {
         "title": "Requires an explicit compatible model",
-        "description": "`model` is required and must report `endpoints.chat.structured_output: true` in `GET /api/models`. Expert routing is disabled for structured-output turns."
+        "description": "`model` is required and must report `endpoints.chat.structured_output: true` in `GET /api/models`. `GET /api/models` is currently a beta endpoint, so `src/models.ts` sends `X-Glean-Include-Experimental: true` per request via SDK `RequestOptions`. Expert routing is disabled for structured-output turns."
       },
       {
         "title": "Schema dialect and validation limits",

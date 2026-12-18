@@ -4,6 +4,11 @@ import type { PlatformModel } from '@gleanwork/api-client/models/components';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 
+// GET /api/models is a beta endpoint and requires X-Glean-Include-Experimental: true.
+const BETA_REQUEST_OPTIONS = {
+  headers: { 'X-Glean-Include-Experimental': 'true' },
+} as const;
+
 export async function listStructuredOutputModels(
   client: Glean,
 ): Promise<PlatformModel[]> {
@@ -11,7 +16,11 @@ export async function listStructuredOutputModels(
   let cursor: string | undefined;
 
   for (let pageIndex = 0; pageIndex < MAX_PAGES; pageIndex += 1) {
-    const page = await client.models.list(PAGE_SIZE, cursor);
+    const page = await client.models.list(
+      PAGE_SIZE,
+      cursor,
+      BETA_REQUEST_OPTIONS,
+    );
     for (const model of page.results) {
       if (model.endpoints.chat?.structured_output === true) {
         eligible.push(model);

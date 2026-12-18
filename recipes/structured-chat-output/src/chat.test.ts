@@ -116,10 +116,13 @@ function captureOutput() {
 test('discovers a structured-output model across pages, sends text.format, and prints JSON with citations', async () => {
   process.env.GLEAN_API_TOKEN = 'fixture-token';
   const chatBodies: JsonValue[] = [];
+  const modelHeaders: Array<string | null> = [];
+  const chatExperimentalHeaders: Array<string | null> = [];
   const { chunks, output } = captureOutput();
 
   server.use(
     http.get(`${baseUrl}/api/models`, ({ request }) => {
+      modelHeaders.push(request.headers.get('x-glean-include-experimental'));
       const cursor = new URL(request.url).searchParams.get('cursor');
       if (!cursor) {
         return HttpResponse.json(
@@ -147,6 +150,9 @@ test('discovers a structured-output model across pages, sends text.format, and p
       );
     }),
     http.post(`${baseUrl}/api/chat`, async ({ request }) => {
+      chatExperimentalHeaders.push(
+        request.headers.get('x-glean-include-experimental'),
+      );
       chatBodies.push((await request.json()) as JsonValue);
       return HttpResponse.json(completedStructuredResponse());
     }),
@@ -160,6 +166,8 @@ test('discovers a structured-output model across pages, sends text.format, and p
     output,
   );
 
+  assert.deepEqual(modelHeaders, ['true', 'true']);
+  assert.deepEqual(chatExperimentalHeaders, [null]);
   assert.equal(result.model, 'structured-chat-model');
   assert.deepEqual(result.structuredOutput, sampleStructured);
   assert.deepEqual(result.citations, [
