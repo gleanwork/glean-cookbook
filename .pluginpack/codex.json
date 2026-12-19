@@ -29,6 +29,7 @@
     "build/codex/cookbook/skills/search-with-discovered-filters/SKILL.md",
     "build/codex/cookbook/skills/skill-publishing-pipeline/SKILL.md",
     "build/codex/cookbook/skills/streaming-chat-with-citations/SKILL.md",
+    "build/codex/cookbook/skills/structured-chat-output/SKILL.md",
     "build/codex/cookbook/skills/triage-support-issue/SKILL.md",
     "build/codex/cookbook/skills/validate-and-publish-skill/SKILL.md"
   ]
